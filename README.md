@@ -11,5 +11,7 @@ Ponteiro_proximo_free (8 bytes)
 
 Dados (algum multiplico de 8)
 
+o free vai juntar os blocos
+
 
 Autores: Greg E Endrigo
