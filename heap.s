@@ -1,7 +1,14 @@
+section .data
+
+
 section .text
 
 _stetup_brk:
-    brk 0
+    push rbp 
+    mov rbp, rsp
+    brk
+    ret
+
 
 
 
