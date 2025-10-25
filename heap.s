@@ -34,8 +34,6 @@ global list_create
 global nodo_create
 global insert
 global delete
-global traverse
-
 
 ; na primeira chamada ele trava o valor inicial na global heap_start
 ; nas demais chamadas ele retorna o valor do topo da brk , como se fosse um "get_brk"
@@ -98,21 +96,19 @@ _fim_contract_brk:
 ; 1- find_free_block
 
 
-
-; seção que diz ao linker que a pilha não deve ser executável
-section .note.GNU-stack
-
 ; lista encadeada dos blocos livres
 list_create:
     push rbp
     mov rbp, rsp
 
     call setup_brk         ;inica a heap e verifica se a inicialização funcionou
-    cmp rax, 0
+    cmp rax, -1            
+    je _allocation_failed
+    cmp rax, 0             
     je _allocation_failed
 
-    mov [list_manager + LIST_FIRST], 0
-    mov [list_manager + LIST_END], 0
+    mov qword [list_manager + LIST_FIRST], 0
+    mov qword [list_manager + LIST_END], 0
     mov qword [list_manager + LIST_SIZE], 0
     jmp _list_create_end
     
@@ -146,7 +142,7 @@ nodo_create:
 
     mov rax, rbx ; retorna o começo do novo bloco
 
-    jmp _end_node_create
+    jmp _end_nodo_create
     
 _empty_nodo:
     pop rdi
@@ -165,20 +161,20 @@ insert:
     push rcx
 
     xor rbx, rbx ; nodo anterior
-    mov rcx, [list_manager + FIRST] ; nodo atual
+    mov rcx, [list_manager + LIST_FIRST] ; nodo atual
 
-_traverse_loop: ; percorre a lista procurando o proximo nodo e o anterior em relação ao que vai ser inserido
+_traverse_loop_insert: ; percorre a lista procurando o proximo nodo e o anterior em relação ao que vai ser inserido
     cmp rcx, 0
-    je _found_location
+    je _found_location_insert
 
     cmp rcx, rdi
-    jg _found_location
+    jg _found_location_insert
 
     mov rbx, rcx ; se não achou passa para o proximo nodo
-    add rcx [rbx + BLOCK_NEXT_POINTER]
-    jmp _traverse_loop
+    mov rcx, [rbx + BLOCK_NEXT_POINTER]
+    jmp _traverse_loop_insert
 
-_found_location:
+_found_location_insert:
     mov [rdi + BLOCK_NEXT_POINTER], rcx
 
     cmp rbx, 0
@@ -193,9 +189,9 @@ _insert_at_head:
 
 update_list:
     cmp rcx, 0
-    je _skip_update
+    jne _skip_update
 
-    mov [list_manager + LIST_END], rcx
+    mov [list_manager + LIST_END], rdi
 
 _skip_update:
     add qword [list_manager + LIST_SIZE], 1 ; atualiza a lista
@@ -206,3 +202,60 @@ _skip_update:
     pop rbx
     pop rbp
     ret
+
+
+
+; recebe a base do bloco que vai ser removido
+delete:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push rcx
+
+    xor rbx, rbx ; nodo anterior
+    mov rcx, [list_manager + LIST_FIRST] ; nodo atual
+
+_traverse_loop_delete: ; percorre a lista procurando o proximo nodo e o anterior em relação ao que vai ser inserido
+    cmp rcx, 0
+    je _found_location_delete
+
+    cmp rcx, rdi
+    je _found_location_delete
+
+    mov rbx, rcx ; se não achou passa para o proximo nodo
+    mov rcx, [rbx + BLOCK_NEXT_POINTER]
+    jmp _traverse_loop_delete
+
+_found_location_delete:
+
+    cmp rcx, 0
+    je _delete_cleanup
+
+    mov rcx, [rcx + BLOCK_NEXT_POINTER]
+
+    cmp rbx, 0
+    je _delete_at_head
+
+    mov [rbx + BLOCK_NEXT_POINTER], rcx
+    jmp _delete_end
+
+_delete_at_head:
+    mov [list_manager + LIST_FIRST], rcx
+
+_delete_end:
+    cmp rcx, 0
+    jne _skip_delete_end
+
+    mov [list_manager + LIST_END], rbx
+
+_skip_delete_end:
+    sub qword [list_manager + LIST_SIZE], 1
+
+_delete_cleanup:
+    pop rcx
+    pop rbx
+    pop rbp
+    ret
+
+; seção que diz ao linker que a pilha não deve ser executável
+section .note.GNU-stack
