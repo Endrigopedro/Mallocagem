@@ -163,7 +163,7 @@ insert:
     xor rbx, rbx ; nodo anterior
     mov rcx, [list_manager + LIST_FIRST] ; nodo atual
 
-_traverse_loop_insert: ; percorre a lista procurando o proximo nodo e o anterior em relação ao que vai ser inserido
+_traverse_loop_insert: ; percorre a lista procurando o nodo anterior em relação ao que vai ser inserido
     cmp rcx, 0
     je _found_location_insert
 
@@ -215,7 +215,7 @@ delete:
     xor rbx, rbx ; nodo anterior
     mov rcx, [list_manager + LIST_FIRST] ; nodo atual
 
-_traverse_loop_delete: ; percorre a lista procurando o proximo nodo e o anterior em relação ao que vai ser inserido
+_traverse_loop_delete: ; percorre a lista procurando o anterior em relação ao que vai ser inserido
     cmp rcx, 0
     je _found_location_delete
 
