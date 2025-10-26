@@ -11,8 +11,8 @@ extern unsigned long heap_start;
 // Novas funções da lista
 extern long list_create(); // Retorna 1 (sucesso) ou -1 (falha)
 extern void* nodo_create(unsigned long size); // Retorna ponteiro ou -1
-extern void insert(void* block_to_insert);
-extern void delete(void* block_to_delete);
+extern void insert_nodo(void* block_to_insert); // MODIFICADO
+extern void delete_nodo(void* block_to_delete); // MODIFICADO
 
 // --- Acessores para Globais Assembly ---
 
@@ -93,14 +93,14 @@ int main() {
 
     // 3. Teste: insert()
     //    Vamos inserir fora de ordem (B, C, A) para testar a lógica de ordenação.
-    printf("\n3. Testando insert() (inserindo B, C, A)...\n");
-    insert(block2); // Insere B
+    printf("\n3. Testando insert_nodo() (inserindo B, C, A)...\n"); // MODIFICADO
+    insert_nodo(block2); // Insere B // MODIFICADO
     printf("   Inseriu B (0x%p). Estado: FIRST=0x%lx, END=0x%lx, SIZE=%lu\n",
            block2, LIST_FIRST, LIST_END, LIST_SIZE);
-    insert(block3); // Insere C
+    insert_nodo(block3); // Insere C // MODIFICADO
     printf("   Inseriu C (0x%p). Estado: FIRST=0x%lx, END=0x%lx, SIZE=%lu\n",
            block3, LIST_FIRST, LIST_END, LIST_SIZE);
-    insert(block1); // Insere A (na cabeça)
+    insert_nodo(block1); // Insere A (na cabeça) // MODIFICADO
     printf("   Inseriu A (0x%p). Estado: FIRST=0x%lx, END=0x%lx, SIZE=%lu\n",
            block1, LIST_FIRST, LIST_END, LIST_SIZE);
 
@@ -125,8 +125,8 @@ int main() {
     }
 
     // 4. Teste: delete() (removendo do meio)
-    printf("\n4. Testando delete() (removendo Bloco B, do meio)...\n");
-    delete(block2);
+    printf("\n4. Testando delete_nodo() (removendo Bloco B, do meio)...\n"); // MODIFICADO
+    delete_nodo(block2); // MODIFICADO
     printf("   Deletou B. Estado: FIRST=0x%lx, END=0x%lx, SIZE=%lu\n",
            LIST_FIRST, LIST_END, LIST_SIZE);
 
@@ -140,8 +140,8 @@ int main() {
     }
 
     // 5. Teste: delete() (removendo do fim)
-    printf("\n5. Testando delete() (removendo Bloco C, do fim)...\n");
-    delete(block3);
+    printf("\n5. Testando delete_nodo() (removendo Bloco C, do fim)...\n"); // MODIFICADO
+    delete_nodo(block3); // MODIFICADO
     printf("   Deletou C. Estado: FIRST=0x%lx, END=0x%lx, SIZE=%lu\n",
            LIST_FIRST, LIST_END, LIST_SIZE);
     
@@ -155,8 +155,8 @@ int main() {
     }
     
     // 6. Teste: delete() (removendo da cabeça)
-    printf("\n6. Testando delete() (removendo Bloco A, da cabeça)...\n");
-    delete(block1);
+    printf("\n6. Testando delete_nodo() (removendo Bloco A, da cabeça)...\n"); // MODIFICADO
+    delete_nodo(block1); // MODIFICADO
     printf("   Deletou A. Estado: FIRST=0x%lx, END=0x%lx, SIZE=%lu\n",
            LIST_FIRST, LIST_END, LIST_SIZE);
 
@@ -167,9 +167,9 @@ int main() {
     }
     
     // 7. Teste: delete() (nó não existente)
-    printf("\n7. Testando delete() (removendo Bloco B novamente)...\n");
+    printf("\n7. Testando delete_nodo() (removendo Bloco B novamente)...\n"); // MODIFICADO
     printf("   (Esperado: não crashar e não fazer nada)\n");
-    delete(block2);
+    delete_nodo(block2); // MODIFICADO
     printf("   Deletou B (não existente). Estado: FIRST=0x%lx, END=0x%lx, SIZE=%lu\n",
            LIST_FIRST, LIST_END, LIST_SIZE);
     if (LIST_SIZE == 0) {

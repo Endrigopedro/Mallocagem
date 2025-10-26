@@ -447,7 +447,7 @@ find_prev_block:
     xor rax, rax            ; rax = ponteiro_anterior (inicia em 0)
 
     cmp rsi, rcx            ; caso de borda em que o alvo é o primeiro bloco
-    je .find_prev_done      ; 
+    je _find_prev_done      ; 
 
 _find_prev_loop:
     mov rbx, [rsi + BLOCK_SIZE_AND_USE] ; rbx = header_atual

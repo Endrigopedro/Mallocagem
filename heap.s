@@ -34,8 +34,6 @@ extern finalize_block
 extern merge_block
 extern contract_brk
 
-; seção que diz ao linker que a pilha não deve ser executável
-section .note.GNU-stack
 
 ; na primeira chamada ele trava o valor inicial na global heap_start
 ; nas demais chamadas ele retorna o valor do topo da brk , como se fosse um "get_brk"
@@ -66,7 +64,7 @@ dismiss_brk:
     mov rdi, [heap_start]
 
     cmp rdi, 0
-    je _end_dismiss_brk:  ; medida protetiva para o "dismiss" não ser chamado antes do setup
+    je _end_dismiss_brk  ; medida protetiva para o "dismiss" não ser chamado antes do setup
 
     mov rax, 12           
     syscall  ; rdi é o heap_start
@@ -127,3 +125,8 @@ _alloc_done:
     pop rbx
     pop rbp
     ret
+
+
+
+; seção que diz ao linker que a pilha não deve ser executável
+section .note.GNU-stack
