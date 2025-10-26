@@ -1,5 +1,7 @@
 ; arquivo com as funções auxiliares da heap
 
+%include "heap_const.inc" 
+
 ; globais de heap.s
 section .bss
     extern list_manager
@@ -11,6 +13,16 @@ section .text
     global insert_nodo
     global delete_nodo
     global merge_block
+
+    global calculate_block_size
+    global find_worst_fit_block
+    global split_block
+    global find_prev_block
+    global extend_heap
+    global finalize_block
+
+
+    extern setup_brk
 
 
 ; lista encadeada dos blocos livres
@@ -39,6 +51,7 @@ _list_create_end:
 
 
 ; @param tamanho do bloco
+; retorna o começo do novo bloco
 nodo_create:
     push rbp
     mov rbp, rsp
@@ -246,26 +259,16 @@ _check_prev:
     test rbx, FLAG_PREV_USED    ; se o bloco B for o primeiro da heap, a flag PREV_USED com certeza será 1 para a verificação fazer sentido
     jnz _end_merge              ; se PREV_USED = 1, então A não está livre e não precisa fazer merge
 
-    ; percorrer a heap desde o início para encontrar A.
-    mov rsi, [heap_start]       ; rsi = ponteiro_iterador (inicia no começo da heap)
-    mov r14, rdi                ; r14 = ponteiro_B 
 
-_find_prev_loop:
-
-    mov rax, [rsi + BLOCK_SIZE_AND_USE] ; rax = header_atual
+    call find_prev_block    ; rax = ponteiro_A (ou 0 se não houver)
+    cmp rax, 0
+    je _end_merge           ; se não achar não faz merge
+    
+    mov rsi, rax            ; rsi = ponteiro_A
+    mov rax, [rsi + BLOCK_SIZE_AND_USE] ; rax = header_A
     mov r15, rax
-    and r15, SIZE_MASK      ; r15 = tamanho_atual
+    and r15, SIZE_MASK      ; r15 = tamanho_A
     
-    lea rdx, [rsi + r15]    ; rdx = ponteiro_proximo_bloco
-    
-    cmp rdx, r14            ; verifica se o próximo bloco é o bloco B
-    je _found_prev_block    ; se for, então o bloco A é o atual (o rsi)
-
-    mov rsi, rdx            
-    jmp _find_prev_loop     ; continua o loop
-
-_found_prev_block:
-
     ; remove A da lista encadeada
     mov rdi, rsi            ; rdi = ponteiro_A
     call delete_nodo        ; delete_nodo(ponteiro_A)
@@ -275,10 +278,10 @@ _found_prev_block:
     ; atualizar o header_A 
     and rax, ~SIZE_MASK     ; rax = flags de A
     or rax, r10             ; rax = novo header (flags_A + tamanho_total)
-    mov [rsi], rax          ; Escreve o novo header em A
+    mov [rsi], rax          
     
-    mov rdi, rsi            ; O ponteiro do bloco final é rsi (ponteiro_A)
-
+    mov rdi, rsi            ; o ponteiro do bloco final é rsi (ponteiro_A)
+    
 _end_merge:
     ; atualizar o bit PREV_USE do próximo bloco
     mov rax, [rdi + BLOCK_SIZE_AND_USE] 
@@ -324,5 +327,257 @@ contract_brk:
     syscall  ; rdi é parâmetro
 
 _fim_contract_brk:
+    pop rbp
+    ret
+
+; @param tamanho de dados solicitado
+; retorna o tamanho de blocos que realmente vai ser alocado, com os metadados e arredondamento
+calculate_block_size:
+push rbp
+    mov rbp, rsp
+
+    add rdi, BLOCK_DATA ; rdi = soliticado + metadados
+
+    cmp rdi, MIN_BLOCK_SIZE ; verifica se o rdi tem o mínimo necessário (medida de segurança para rdi negativo)
+    jge _align_size
+    mov rdi, MIN_BLOCK_SIZE 
+
+_align_size:
+    add rdi, 7 ; arredonda pro menor multiplo de 8 maior ou igual rdi
+    and rdi, ~7
+    
+    mov rax, rdi
+    pop rbp
+    ret 
+
+
+; @param tamanho real do bloco solicitado
+; retorna ponteiro pro header do bloco encontrado ou 0 se não for válido
+; ! a lista encadeada está ordenada por tamanho por isso ele pega o primeiro elemento da lista
+find_worst_fit_block:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push rcx
+
+    mov rbx, [list_manager + LIST_FIRST] ; o primeiro da lista encadeada é o maior bloco livre
+    
+    cmp rbx, 0              ; verifica se a lista está vazia
+    je _not_found
+
+    mov rcx, [rbx + BLOCK_SIZE_AND_USE]
+    and rcx, SIZE_MASK      ; rcx = tamanho_maior_bloco
+    cmp rcx, rdi            ; if tamanho_maior_bloco >= tamanho_necessario
+    jl _not_found           
+
+    mov rax, rbx  ; guarda o valor de retorno do header do bloco
+    jmp _found
+
+_not_found:
+    xor rax, rax            ; Retorna 0 (NULL)
+
+_found:
+    pop rcx
+    pop rbx
+    pop rbp
+    ret
+
+
+; divide um bloco livre que vai ser usado para alocar um dado quando esse bloco é maior que o necessário
+; @param rdi ponteiro para o bloco grande 
+; @param rsi tamanho total que vai ser alocado
+; retorna ponteiro para o bloco alocado (msm que o rdi)
+split_block:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push r10
+    push r11
+    push r12
+
+    mov rbx, rdi            ; rbx = ponteiro_bloco_original
+    mov r10, rsi            ; r10 = tamanho_necessario (para alocar)
+
+    ; calcula tamanho do resto
+    mov r11, [rbx + BLOCK_SIZE_AND_USE] ; r11 = header_original (com flags)
+    mov r12, r11
+    and r12, SIZE_MASK      ; r12 = tamanho_original_total
+    sub r12, r10            ; r12 = tamanho_resto
+
+    cmp r12, MIN_BLOCK_SIZE
+    jl _split_done            ; se for menor que o minimo, não divide, aloca o bloco inteiro
+
+    
+    mov rax, r11            ; rax = header_original
+    and rax, ~SIZE_MASK     
+    or rax, r10             ; novo tamanho (tamanho_necessario)
+    mov [rbx + BLOCK_SIZE_AND_USE], rax
+
+    lea rdi, [rbx + r10]    ; rdi = ponteiro_novo_bloco_livre
+    mov rax, r12            ; rax = tamanho_resto
+    or rax, FLAG_PREV_USED  ; seta PREV_USO=1 (pois o bloco anterior é o que alocamos)
+    mov [rdi + BLOCK_SIZE_AND_USE], rax
+
+    call insert_nodo        ; insert_nodo(ponteiro_novo_bloco_livre)
+    jmp _split_done
+
+_split_done:
+    mov rax, rbx            ; guarda o valor de retorno
+    pop r12
+    pop r11
+    pop r10
+    pop rbx
+    pop rbp
+    ret
+
+
+
+; percorre a heap desde o início e encontra o bloco imediatamente anterior ao alvo, retornando esse endereço
+; @param endereço alvo 
+; observação: endereço alvo precisa ser um header válido
+find_prev_block:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push rcx
+    push rdx
+    
+    mov rsi, [heap_start]   ; rsi = iterador (ponteiro_bloco_atual)
+    mov rcx, rdi            ; rcx = endereco_alvo
+    xor rax, rax            ; rax = ponteiro_anterior (inicia em 0)
+
+    cmp rsi, rcx            ; caso de borda em que o alvo é o primeiro bloco
+    je .find_prev_done      ; 
+
+_find_prev_loop:
+    mov rbx, [rsi + BLOCK_SIZE_AND_USE] ; rbx = header_atual
+    and rbx, SIZE_MASK      ; rbx = tamanho_atual
+    
+    lea rdx, [rsi + rbx]    ; rdx = ponteiro_proximo_bloco
+    
+    cmp rdx, rcx            ; verifica se o próximo bloco é o alvo
+    je _found_prev          
+    
+    mov rsi, rdx            
+    jmp _find_prev_loop     
+
+_found_prev:
+    mov rax, rsi            ; Retorna o ponteiro do bloco anterior
+    
+_find_prev_done:
+    pop rdx
+    pop rcx
+    pop rbx
+    pop rbp
+    ret
+
+
+; aloca um novo bloco no final da heap. Se o último bloco da heap estiver livre ele dá merge com o novo alocado
+; @param tamanho total do bloco necessário
+; retorna ponteiro para o novo bloco, ou -1 em falha
+extend_heap:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push r10
+    push r11
+    push r12
+    push r13
+
+    mov r10, rdi            ; r10 = tamanho_total_necessario
+    
+    call setup_brk
+    cmp rax, -1
+    je _alloc_failed
+    
+    push rax                ; salva o brk na pilha
+    mov rdi, rax            ; rdi = brk
+    call find_prev_block
+    pop rbx                 ; rbx = brk 
+    
+    mov r11, rax            ; r11 = ponteiro_ultimo_bloco (ou 0 se a heap estiver vazia)
+    
+    cmp r11, 0  ; verifica heap vazia
+    je _extend_top           
+    
+    mov r12, [r11 + BLOCK_SIZE_AND_USE] ; r12 = header_ultimo_bloco
+    
+    test r12, FLAG_USED
+    jnz _extend_top        ; se o último está em uso então é só extender o topo
+
+_merge_top: ; o último bloco está livre e podemos estendê-lo.
+    mov rdi, r11
+    call delete_nodo ; remove o último bloco da lista livre
+    
+    mov r13, r12
+    and r13, SIZE_MASK      ; r13 = tamanho_ultimo_bloco
+    mov rdi, r10            ; rdi = tamanho_total_necessario
+    sub rdi, r13            ; rdi = tamanho_extra (necessario - atual)
+    
+    call nodo_create
+    cmp rax, -1
+    je _alloc_failed       
+    
+    and r12, ~SIZE_MASK     
+    or r12, r10             ; define o novo tamanho total (tamanho_necessario)
+    mov [r11 + BLOCK_SIZE_AND_USE], r12 ; atualiza o header
+    
+    mov rax, r11            ; guarda o valor de retorno
+    jmp _alloc_success
+
+_extend_top:
+    mov rdi, r10            ; rdi = tamanho_total_necessario
+    call nodo_create
+    cmp rax, -1
+    je _alloc_failed
+    
+    mov r13, r10            ; r13 = tamanho_total
+    or r13, FLAG_PREV_USED  ; seta a flag de "PREV_USE"
+    mov [rax + BLOCK_SIZE_AND_USE], r13 ; Escreve o header (tamanho + PREV_USO=1)
+    
+    jmp _alloc_success
+_alloc_failed:
+    mov rax, -1
+_alloc_success:
+    pop r13
+    pop r12
+    pop r11
+    pop r10
+    pop rbx
+    pop rbp
+    ret
+
+
+
+; seta o bit de USE do bloco e atualiza o PREV_USE do próximo bloco
+; @param ponteiro para o bloco que acabamos de alocar
+finalize_block:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push rcx
+
+    ; seta o bit USE no nosso bloco
+    mov rbx, [rdi + BLOCK_SIZE_AND_USE]
+    or rbx, FLAG_USED
+    mov [rdi + BLOCK_SIZE_AND_USE], rbx
+
+    ; atualiza o bit PREV_USE do bloco seguinte
+    and rbx, SIZE_MASK      ; rbx = tamanho_deste_bloco
+    lea rcx, [rdi + rbx]    ; rcx = ponteiro_bloco_seguinte
+
+    push rdi                
+    call setup_brk          ; rax = topo_da_heap
+    pop rdi
+    cmp rcx, rax            ; if ponteiro_seguinte >= brk
+    jge _finalize_done      ; se sim, não há bloco seguinte.
+
+    mov rax, [rcx + BLOCK_SIZE_AND_USE]
+    or rax, FLAG_PREV_USED  ; seta o bit PREV_USE=1
+    mov [rcx + BLOCK_SIZE_AND_USE], rax
+    
+_finalize_done:
+    pop rcx
+    pop rbx
     pop rbp
     ret

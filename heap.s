@@ -1,21 +1,6 @@
-; constantes que vão ser substituidas em tempo de montagem pelo compilador
-; parecido com #define do C
+; implementação das funções principais da heap
 
-; "struct" da alocação
-BLOCK_SIZE_AND_USE equ  0
-BLOCK_NEXT_POINTER equ  8
-BLOCK_DATA equ  16
-
-
-; "struct" da lista encadeada
-LIST_FIRST equ 0
-LIST_END equ 8
-LIST_SIZE equ 16
-
-; máscaras e flags
-FLAG_USED equ  0x1
-SIZE_MASK equ  ~0x7
-FLAG_PREV_USED equ 0x2
+%include "heap_const.inc"
 
 section .bss
     global list_manager
@@ -31,14 +16,26 @@ global dismiss_brk
 global memory_alloc
 global memory_free
 
-; funções auxiliares importadas da heap_utils.s
+; funções auxiliares para a lista encadeada e 
 extern list_create
 extern nodo_create
 extern insert_nodo
 extern delete_nodo
+
+; funções auxiliares para o malloc
+extern calculate_block_size
+extern find_worst_fit_block
+extern split_block
+extern find_prev_block
+extern extend_heap
+extern finalize_block
+
+; funções auxiliares para o free
 extern merge_block
 extern contract_brk
 
+; seção que diz ao linker que a pilha não deve ser executável
+section .note.GNU-stack
 
 ; na primeira chamada ele trava o valor inicial na global heap_start
 ; nas demais chamadas ele retorna o valor do topo da brk , como se fosse um "get_brk"
@@ -60,7 +57,7 @@ _end_setup_brk:
     ret
 
 
-; restaura pro começo 
+; restaura brk para o começo 
 dismiss_brk:
     push rbp
     mov rbp, rsp
@@ -79,8 +76,54 @@ _end_dismiss_brk:
     ret
 
 
-; memory_alloc
 
+; aloca bytes na heap
+; @param número de bytes solicitados
+; retorna ponteiro para a área de dados, ou 0 em falha
+memory_alloc:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push r12
 
-; seção que diz ao linker que a pilha não deve ser executável
-section .note.GNU-stack
+    call calculate_block_size
+    mov r12, rax            ; r12 = tamanho_total_necessario
+
+    mov rdi, r12
+    call find_worst_fit_block  ; tenta encontrar um bloco livre
+
+    cmp rax, 0
+    jne _block_found
+
+_no_block_found:
+    mov rdi, r12            ; rdi = tamanho_total_necessario
+    call extend_heap
+    cmp rax, -1
+    je _alloc_failed
+    mov rbx, rax            ; rbx = ponteiro_novo_bloco
+    jmp _finalize
+
+_block_found:
+    mov rbx, rax            ; rbx = ponteiro_bloco_encontrado
+    mov rdi, rbx
+    call delete_nodo  ; remove da lista encadeada dos livres
+    
+    mov rdi, rbx
+    mov rsi, r12            ; rsi = tamanho_total_necessario
+    call split_block  ; se possível ele divide o bloco alocado em dois (o que vai ser usado e o que não)
+
+_finalize:
+    mov rdi, rbx            ; rdi = ponteiro_bloco_alocado
+    call finalize_block   ; marca o bloco como "em uso" e o próximo com "PREV_USE"
+    
+    lea rax, [rbx + BLOCK_DATA]
+    jmp _alloc_done
+
+_alloc_failed:
+    xor rax, rax            ; retorna 0 
+
+_alloc_done:
+    pop r12
+    pop rbx
+    pop rbp
+    ret
