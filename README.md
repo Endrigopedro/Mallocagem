@@ -17,6 +17,8 @@ Ponteiro_proximo_free (8 bytes)
 
 Dados (algum multiplico de 8)
 
+uma lista encadeada ordenada com um ponteiro para o primeiro elemento, para o último e com o tamanho da lista
+
 o free vai juntar os blocos
 
 
