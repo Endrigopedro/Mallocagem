@@ -5,10 +5,11 @@
 section .bss
     global list_manager
     global heap_start
+    global init_list
 
     heap_start : resq 1 ; valor "inválido" para brk, útil para verificar se foi inicializado
     list_manager : resq 3
-
+    init_list : resq 1
 
 section .text
 global setup_brk
@@ -84,6 +85,16 @@ memory_alloc:
     push rbx
     push r12
 
+    cmp qword [init_list], 1
+    je _init_done
+
+    call list_create
+    cmp rax, -1
+    je _alloc_failed
+
+    mov qword [init_list], 1
+
+_init_done:
     call calculate_block_size
     mov r12, rax            ; r12 = tamanho_total_necessario
 
@@ -126,6 +137,80 @@ _alloc_done:
     pop rbp
     ret
 
+; aloca bytes na heap
+; @param ponteiro para o inicio do bloco de dados
+; retorna ponteiro para a área de dados, ou 0 em falha
+memory_free:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push r10
+
+    cmp rdi, 0
+    je _invalid_pointer
+
+    ; verifica se o ponteiro esta alinhada com a heap esta alinhada 
+    test rdi, 0xF
+    jnz _invalid_pointer
+
+    ; verifica se o ponteiro esta no intervalo de memoria da heap
+    push rdi
+    call setup_brk
+    pop rdi
+
+    cmp rdi, rax ; ponteiro >= brk_atual:
+    jge _invalid_pointer
+
+    mov rsi, [heap_start]
+    add rsi, BLOCK_DATA
+    cmp rdi, rsi ; ponteiro < primeiro ponteiro valido?
+    jl _invalid_pointer
+
+    lea rbx, [rbx - BLOCK_DATA]
+    mov rbx, [rdi + BLOCK_SIZE_AND_USE]
+    test rbx, FLAG_USED
+    jz _invalid_pointer
+
+    ; vai pro começo do bloco
+    sub rdi, BLOCK_DATA
+
+    ; normaliza os ultimos bits para pegar so o tamanho
+    mov rbx, [rdi + BLOCK_SIZE_AND_USE] ; rbx = header_B (com USO=0)
+    mov r10, rbx
+    and r10, SIZE_MASK      ; r10 = tamanho_B
+
+    ; verifica se é o topo
+    lea r10, [rdi + r10]
+    call setup_brk
+    cmp rax, r10 ; 
+    je _free_top
+
+    jmp _end_free
+
+_free_top:
+    call merge_block ; se o bloco anterior ao topo estiver livre, junta os dois e libera memoria
+    mov rdi, rax
+    call contract_brk
+    jmp _end_free_top
+
+_end_free:
+    mov rbx, [rdi + BLOCK_SIZE_AND_USE]
+    and rbx, ~FLAG_USED
+    mov [rdi + BLOCK_SIZE_AND_USE], rbx
+    call merge_block 
+    mov rdi, rax
+    ; insere o bloco na lista
+    call insert_nodo   
+    jmp _end_free_top
+
+_invalid_pointer:
+ mov rax, 0
+
+_end_free_top:
+    pop r10
+    pop rbx
+    pop rbp
+    ret 
 
 
 ; seção que diz ao linker que a pilha não deve ser executável

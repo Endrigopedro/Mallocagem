@@ -20,6 +20,7 @@ section .text
     global find_prev_block
     global extend_heap
     global finalize_block
+    global contract_brk
 
 
     extern setup_brk
@@ -560,7 +561,7 @@ finalize_block:
     ; seta o bit USE no nosso bloco
     mov rbx, [rdi + BLOCK_SIZE_AND_USE]
     or rbx, FLAG_USED
-    mov [rdi + BLOCK_SIZE_AND_USE], rbx
+    mov qword [rdi + BLOCK_SIZE_AND_USE], rbx
 
     ; atualiza o bit PREV_USE do bloco seguinte
     and rbx, SIZE_MASK      ; rbx = tamanho_deste_bloco
