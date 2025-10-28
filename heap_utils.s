@@ -228,7 +228,9 @@ merge_block:
 
     ; checar se o bloco C não estaria para fora da heap (além de brk)
     push rdi                ; salva rdi (ponteiro_B) 
+    push r11
     call setup_brk          ; rax = topo atual da heap (brk)
+    pop r11
     pop rdi                 ; restaura rdi 
     cmp r11, rax            ; compara ponteiro_C com o brk
     jge _check_prev         ; se C está no 'brk' ou depois, ele não é válido 
@@ -291,8 +293,10 @@ _end_merge:
     lea r11, [rdi + rax]    ; r11 = ponteiro do bloco seguinte (C ou D)
     
     ; checagem de limite da heap para D 
-    push rdi                
+    push rdi 
+    push r11               
     call setup_brk          ; rax = brk
+    pop r11
     pop rdi                 
     cmp r11, rax            ; compara ponteiro_D com o brk
     jge _skip_prev_use_update 
@@ -567,8 +571,10 @@ finalize_block:
     and rbx, SIZE_MASK      ; rbx = tamanho_deste_bloco
     lea rcx, [rdi + rbx]    ; rcx = ponteiro_bloco_seguinte
 
-    push rdi                
+    push rdi  
+    push rcx              
     call setup_brk          ; rax = topo_da_heap
+    pop rcx
     pop rdi
     cmp rcx, rax            ; if ponteiro_seguinte >= brk
     jge _finalize_done      ; se sim, não há bloco seguinte.

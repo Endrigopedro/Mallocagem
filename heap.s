@@ -150,7 +150,7 @@ memory_free:
     je _invalid_pointer
 
     ; verifica se o ponteiro esta alinhada com a heap esta alinhada 
-    test rdi, 0xF
+    test rdi, ~SIZE_MASK
     jnz _invalid_pointer
 
     ; verifica se o ponteiro esta no intervalo de memoria da heap
@@ -166,8 +166,8 @@ memory_free:
     cmp rdi, rsi ; ponteiro < primeiro ponteiro valido?
     jl _invalid_pointer
 
-    lea rbx, [rbx - BLOCK_DATA]
-    mov rbx, [rdi + BLOCK_SIZE_AND_USE]
+    lea rbx, [rdi - BLOCK_DATA]
+    mov rbx, [rbx + BLOCK_SIZE_AND_USE]
     test rbx, FLAG_USED
     jz _invalid_pointer
 
@@ -181,7 +181,9 @@ memory_free:
 
     ; verifica se é o topo
     lea r10, [rdi + r10]
+    push rdi
     call setup_brk
+    pop rdi
     cmp rax, r10 ; 
     je _free_top
 
@@ -204,7 +206,7 @@ _end_free:
     jmp _end_free_top
 
 _invalid_pointer:
- mov rax, 0
+    mov rax, 0
 
 _end_free_top:
     pop r10
