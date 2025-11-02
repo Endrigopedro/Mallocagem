@@ -74,7 +74,7 @@ void tree_insert(struct tree_t *t, int key, char* data){
     while(aux != NULL){
         aux2 = aux;
 
-        if(aux->key > n->key){
+        if(aux->key > key){
             aux = aux->left;
         }else {
             aux = aux->right;

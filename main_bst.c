@@ -40,7 +40,7 @@ int main() {
         return 1;
     }
 
-    srand(0);
+    srand(time(NULL));
 
     int key;
     char data[50];
@@ -89,7 +89,7 @@ int main() {
     shuffle(chaves_parte_3, 1000);
 
     // preenche a bst com números aleatórios
-    for(int i = 1000; i < 2000; i++){
+    for(int i = 0; i < 1000; i++){
         key = chaves_parte_3[i];
         sprintf(data, "dado-%d", i);
         tree_insert(t, key, data);
