@@ -6,7 +6,7 @@ ASFLAGS = -f elf64 -g
 
 LDFLAGS = -no-pie -z noexecstack
 
-OBJS = main_bst.o bst.o heap.o heap_utils.o
+OBJS = main.o bst.o heap.o heap_utils.o
 
 ASM_DEPS = heap_const.inc
 
@@ -18,7 +18,7 @@ main: $(OBJS)
 	$(CC) $(LDFLAGS) $(OBJS) -o main
 	@echo "Executável 'main' criado com sucesso!"
 
-main_bst.o: main_bst.c bst.h
+main.o: main.c bst.h
 	@echo "Compilando o código C..."
 	$(CC) $(CFLAGS) -c $< -o $@
 

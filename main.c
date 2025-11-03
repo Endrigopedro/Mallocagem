@@ -1,5 +1,5 @@
 #include <stdio.h>
-#include <unistd.h> // Para sbrk
+#include <string.h> 
 
 // --- Protótipos da Biblioteca Assembly ---
 extern void* setup_brk();
@@ -16,7 +16,7 @@ extern unsigned long list_manager[3];
 #define LIST_END   list_manager[1]
 #define LIST_SIZE  list_manager[2]
 
-
+int teste_alocacao_simples();
 int teste_liberar_null();
 int teste_alocar_zero();
 int teste_reutilizacao_exata();
@@ -30,28 +30,93 @@ int teste_integridade_dados();
 // --- Protótipos dos Testes ---
 int teste_alocacao_simples(){
 
-    printf("testando a alocação simples");
-    void *brk_antes = setup_brk;
+    printf("Teste 1: alocação simples\n");
+    void *brk_antes = setup_brk();
     char *ptr = memory_alloc(100);
-    void *brk_depois = setup_brk;
+    void *brk_depois = setup_brk();
     if(ptr && brk_antes < brk_depois){
-        ptr = "hello word!";
-        printf("O ponteiro recebeu a seguinte mensagem: %s/n", ptr);
-        if(ptr == "hello word!"){
-            printf("Sucesso, ponteiro recebeu a string correta");
+        strcpy(ptr, "hello word!");
+        printf("O ponteiro recebeu a seguinte mensagem: %s\n", ptr);
+        printf("O ponteiro foi alocado no seguinte endereço: %p\n", ptr);
+        if(strcmp(ptr, "hello word!") == 0){
+            printf("Sucesso, ponteiro recebeu a string correta\n");
         }else{
-            printf("Falhou, ponteiro não recebeu a string");
+            printf("Falhou, ponteiro não recebeu a string\n");
         }
-         printf("Brk antes da alocação: %d/n", brk_antes);
-        printf("Brk depois da alocação: %d/n", brk_depois);
+        printf("Brk antes da alocação: %p\n", brk_antes);
+        printf("Brk depois da alocação: %p\n", brk_depois);
         memory_free(ptr);
         return 1;
     }else {
-        printf("Alocação falhou ou brk não aumentou");  
-        printf("Brk antes da alocação: %d/n", brk_antes);
-        printf("Brk depois da alocação: %d/n", brk_depois);
+        printf("Alocação falhou ou brk não aumentou/n");  
+        printf("Brk antes da alocação: %p\n", brk_antes);
+        printf("Brk depois da alocação: %p\n", brk_depois);
         return 0;
     }
+}
+
+int teste_liberar_null(){
+
+    printf("Teste 2: free em NULL, passa se não crashar\n");
+
+    memory_free(NULL);
+    return 1;
+}
+
+int teste_alocar_zero(){
+
+    printf("Teste 3: alocação de 0 bytes\n");
+
+    void *brk_antes = setup_brk();
+    char *ptr = memory_alloc(0);
+    void *brk_depois = setup_brk();
+    if(ptr){
+        printf("Sucesso, ponteiro nulo foi anulado\n");
+        printf("Brk antes da alocação: %p\n", brk_antes);
+        printf("Brk depois da alocação: %p\n", brk_depois);
+        memory_free(ptr);
+        return 1;
+    } else{
+        printf("Sucesso, ponteiro retornou nulo\n");
+        if (brk_antes != brk_depois) {
+            printf("Falha, alocador retornou NULL mas mudou o BRK!\n");
+            return 0;
+        }
+        printf("Brk antes da alocação: %p\n", brk_antes);
+        printf("Brk depois da alocação: %p\n", brk_depois);
+        return 1;
+    }
+}
+
+
+int teste_reutilizacao_exata(){
+
+    printf("Teste 4: reutilização de blocos\n");
+    void *ptr0 = memory_alloc(128);
+    void *ptr1 = memory_alloc(128);
+    void *brk_antes = setup_brk();
+    memory_free(ptr0);
+
+    printf("Tamnanho da lista: %ld\n", LIST_SIZE);
+
+    char *ptr2 = memory_alloc(128);
+    void *brk_depois = setup_brk();
+
+    if(ptr2 != ptr0) return 0;
+    if(brk_antes != brk_depois) return 0;
+    if (LIST_SIZE != 0) return 0;
+
+    printf("Brk antes da alocação: %p\n", brk_antes);
+    printf("Brk depois da alocação: %p\n", brk_depois);
+    printf("Ponteiro 1: %p\n", ptr1);
+    printf("Ponteiro 2: %p\n", ptr2);
+
+    memory_free(ptr2);
+    return 1;
+}
+
+int teste_divisao_de_bloco(){
+    
 }
 
 int main() {
@@ -59,9 +124,26 @@ int main() {
     printf("COMEÇANDO O TRABALHO DE SB -- printf de debug\n\n");
 
     if(teste_alocacao_simples()){
-        printf("Teste 1 foi um sucesso");
+        printf("Teste 1 foi um sucesso\n\n");
     }else{
-        printf("Teste 1 falhou")
+        printf("Teste 1 falhou\n\n");
     }
     
+    if(teste_liberar_null()){
+        printf("Teste 2 foi um sucesso\n\n");
+    }else{
+        printf("Teste 2 falhou\n\n");
+    }
+
+    if(teste_alocar_zero()){
+        printf("Teste 3 foi um sucesso\n\n");
+    }else{
+        printf("Teste 3 falhou\n\n");
+    }
+
+    if(teste_reutilizacao_exata()){
+        printf("Teste 4 foi um sucesso, o bloco fui reutilizado\n\n");
+    }else{
+        printf("Teste 4 falhou\n\n");
+    }
 }
