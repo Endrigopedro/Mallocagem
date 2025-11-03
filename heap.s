@@ -85,6 +85,9 @@ memory_alloc:
     push rbx
     push r12
 
+    cmp rdi, 0
+    jle _alloc_failed     ; se bytes <= 0, retorna falha (0)
+
     cmp qword [init_list], 1
     je _init_done
 
