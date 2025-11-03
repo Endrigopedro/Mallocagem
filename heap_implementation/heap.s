@@ -140,7 +140,7 @@ _alloc_done:
     pop rbp
     ret
 
-; aloca bytes na heap
+; desaloca bytes na heap
 ; @param ponteiro para o inicio do bloco de dados
 ; retorna ponteiro para a área de dados, ou 0 em falha
 memory_free:

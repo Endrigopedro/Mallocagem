@@ -12,8 +12,8 @@ section .text
     global nodo_create
     global insert_nodo
     global delete_nodo
-    global merge_block
 
+    global merge_block
     global calculate_block_size
     global find_worst_fit_block
     global split_block
@@ -358,7 +358,7 @@ _align_size:
 
 ; @param tamanho real do bloco solicitado
 ; retorna ponteiro pro header do bloco encontrado ou 0 se não for válido
-; ! a lista encadeada está ordenada por tamanho por isso ele pega o primeiro elemento da lista
+; a lista encadeada está ordenada por tamanho por isso ele pega o primeiro elemento da lista
 find_worst_fit_block:
     push rbp
     mov rbp, rsp

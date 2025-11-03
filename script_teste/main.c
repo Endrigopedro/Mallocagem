@@ -116,7 +116,7 @@ int teste_reutilizacao_exata(){
 }
 
 int teste_divisao_de_bloco(){
-    
+    return 0;
 }
 
 int main() {
