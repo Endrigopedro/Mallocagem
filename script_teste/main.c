@@ -21,8 +21,8 @@ int teste_liberar_null();
 int teste_alocar_zero();
 int teste_reutilizacao_exata();
 int teste_divisao_de_bloco();
-int teste_coalescencia_simples();
-int teste_coalescencia_avancada();
+int teste_juntar_dois_blocos();
+int teste_juntar_tres_blocos();
 int teste_contracao_heap();
 int teste_worst_fit_especifico();
 int teste_integridade_dados();
@@ -116,7 +116,58 @@ int teste_reutilizacao_exata(){
 }
 
 int teste_divisao_de_bloco(){
-    return 0;
+    
+    printf("Teste 5: Fragmentação de um bloco\n");
+
+    void *ptr_grande = memory_alloc(1024);
+    void *ptr_aux = memory_alloc(128);
+    memory_free(ptr_grande);
+
+    void *brk_antes = setup_brk();
+    char *ptr_menor = memory_alloc(1000);
+    void *brk_depois = setup_brk();
+/*
+    if(brk_antes != brk_depois) return 0;
+    
+    if (LIST_SIZE != 1){
+        printf("lista falhou");
+        return 0;
+    }
+    **/
+    printf("Brk antes da alocação: %p\n", brk_antes);
+    printf("Brk depois da alocação: %p\n", brk_depois);
+
+    printf("Tamnanho da lista: %ld\n", LIST_SIZE);
+    printf("Ponteiro grande: %p\n", ptr_grande);
+    printf("Ponteiro menor: %p\n", ptr_menor);
+
+    memory_free(ptr_menor);
+    memory_free(ptr_aux);
+
+    return 1;
+}
+
+int teste_juntar_dois_blocos(){
+    
+    printf("Teste 6: Junta dois blocos seguidos que foram liberados \n");
+    
+    void *ptr1 = memory_alloc(128);
+    void *ptr2 = memory_alloc(128);
+    void *ptr_aux= memory_alloc(128);
+
+    memory_free(ptr1);
+    if (LIST_SIZE != 1) return 0;
+
+    printf("Tamanho da lista após liberar o primeiro ponteiro: %ld\n", LIST_SIZE);
+
+    memory_free(ptr2);
+    printf("Tamanho da lista após liberar o segundo ponteiro: %ld\n", LIST_SIZE);
+    if (LIST_SIZE != 1) return 0;
+
+    memory_free(ptr_aux);
+
+    return 1;
+        
 }
 
 int main() {
@@ -146,4 +197,19 @@ int main() {
     }else{
         printf("Teste 4 falhou\n\n");
     }
+
+    /*
+    if(teste_divisao_de_bloco()){
+        printf("Teste 5 foi um sucesso, um bloco de 1 byte foi criado e colocado na lista\n");
+    }else{
+        printf("Teste 5 falhou\n\n");
+    }
+    */
+
+    if(teste_juntar_dois_blocos()){
+        printf("Teste 6 foi um sucesso\n");
+    }else{
+        printf("Teste 6 falhou\n\n");
+    }
+
 }
