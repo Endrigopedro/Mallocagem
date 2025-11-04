@@ -155,7 +155,7 @@ int teste_juntar_dois_blocos(){
     void *ptr2 = memory_alloc(128);
     void *ptr_aux= memory_alloc(128);
 
-    memory_free(ptr1);
+    memory_frete(ptr1);
     if (LIST_SIZE != 1) return 0;
 
     printf("Tamanho da lista após liberar o primeiro ponteiro: %ld\n", LIST_SIZE);
