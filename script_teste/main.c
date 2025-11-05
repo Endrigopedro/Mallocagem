@@ -23,7 +23,6 @@ int teste_reutilizacao_exata();
 int teste_divisao_de_bloco();
 int teste_juntar_dois_blocos();
 int teste_juntar_tres_blocos();
-int teste_contracao_heap();
 int teste_worst_fit_especifico();
 int teste_integridade_dados();
 
@@ -155,7 +154,7 @@ int teste_juntar_dois_blocos(){
     void *ptr2 = memory_alloc(128);
     void *ptr_aux= memory_alloc(128);
 
-    memory_frete(ptr1);
+    memory_free(ptr1);
     if (LIST_SIZE != 1) return 0;
 
     printf("Tamanho da lista após liberar o primeiro ponteiro: %ld\n", LIST_SIZE);
@@ -168,6 +167,66 @@ int teste_juntar_dois_blocos(){
 
     return 1;
         
+}
+
+int teste_juntar_tres_blocos(){
+    
+    printf("Teste 7: Junta três blocos seguidos que foram liberados \n");
+    
+    void *ptr1 = memory_alloc(128);
+    void *ptr2 = memory_alloc(128);
+    void *ptr3 = memory_alloc(128);
+    void *ptr_aux= memory_alloc(128);
+
+    memory_free(ptr1);
+    if (LIST_SIZE != 1) return 0;
+
+    printf("Tamanho da lista após liberar o primeiro ponteiro: %ld\n", LIST_SIZE);
+
+    memory_free(ptr2);
+    printf("Tamanho da lista após liberar o segundo ponteiro: %ld\n", LIST_SIZE);
+    //if (LIST_SIZE != 1) return 0;
+
+    memory_free(ptr3);
+    printf("Tamanho da lista após liberar o segundo ponteiro: %ld\n", LIST_SIZE);
+    if (LIST_SIZE != 1) return 0;
+
+    memory_free(ptr_aux);
+
+    return 1;
+        
+}
+
+int teste_worst_fit_especifico(){
+    printf("Teste 8: testa o worst fit\n");
+
+    void *ptr1 = memory_alloc(64);
+    void *ptr2 = memory_alloc(128);
+    void *ptr3 = memory_alloc(256);
+    void *ptr_aux = memory_alloc(256);
+
+    memory_free(ptr1);
+    memory_free(ptr2);
+    memory_free(ptr3);
+    printf("Tamanho da lista após liberar os três primeiros ponteiro: %ld\n", LIST_SIZE);
+
+
+    void *novo_ptr = memory_alloc(16);
+
+    printf("Tamanho da lista após alocar o quarto ponteiro: %ld\n", LIST_SIZE);
+
+
+    printf("Ponteiro antigo: %p\n", ptr3);
+    printf("Ponteiro novo que deve reutilizar o antigo: %p\n", novo_ptr);
+    
+
+    if(novo_ptr != ptr3) return 0;
+
+    memory_free(ptr_aux);
+    memory_free(novo_ptr);
+
+    return 1;
+
 }
 
 int main() {
@@ -210,6 +269,18 @@ int main() {
         printf("Teste 6 foi um sucesso\n");
     }else{
         printf("Teste 6 falhou\n\n");
+    }
+
+    if(teste_juntar_tres_blocos()){
+        printf("Teste 7 foi um sucesso\n");
+    }else{
+        printf("Teste 7 falhou\n\n");
+    }
+
+    if(teste_worst_fit_especifico()){
+        printf("Teste 8 foi um sucesso\n");
+    }else{
+        printf("Teste 8 falhou\n\n");
     }
 
 }

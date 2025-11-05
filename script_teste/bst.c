@@ -45,6 +45,14 @@ struct node_t *node_search (struct node_t *n, int key){
    return n;
 }
 
+void print_tree (struct node_t *root, int h){ 
+   if(root == NULL) return;
+   print_tree(root->left, h + 1);
+   printf("%d,%d, %s\n", root->key, h, root->data);
+   print_tree(root->right, h + 1);
+   return;
+}
+
 struct node_t *tree_max(struct node_t *x){
    while(x->right != NULL)
       x = x->right;

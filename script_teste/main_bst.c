@@ -34,7 +34,57 @@ int main() {
 
     printf("Inicio do teste com a bst -- printf de debug\n");
 
+    printf("Teste de inserir e remover alguns elementos:\n\n");
+
+    void *brk_antes = setup_brk();
+
     struct tree_t *t = tree_create();
+    if (t == NULL) {
+        printf("tree_create falhou\n");
+        return 1;
+    }
+
+    tree_insert(t, 5, "world");
+    tree_insert(t, 32, "!");
+    tree_insert(t, 1, "hello");
+    tree_insert(t, 100, "!");
+    tree_insert(t, 24, "!");
+
+    void *brk_depois = setup_brk();
+
+    printf("Brk antes da alocação: %p\n", brk_antes);
+    printf("Brk depois da alocação: %p\n", brk_depois);
+
+    print_tree(t->root, 1);
+    printf("\n");
+
+    printf("Removendo alguns elementos:\n\n");
+                
+    tree_delete(t, 100);
+    tree_delete(t, 24);
+
+    brk_depois = setup_brk();
+
+    printf("Brk antes da remoção: %p\n", brk_antes);
+    printf("Brk depois da remoção: %p\n", brk_depois);
+
+    print_tree(t->root, 1);
+    printf("\n");
+
+    printf("Liberando o restante dos nodos\n");
+
+    free_tree(t->root);
+    memory_free(t);
+
+    brk_depois = setup_brk();
+
+    printf("Brk no inicio: %p\n", brk_antes);
+    printf("Brk no final: %p\n\n", brk_depois);
+
+
+    printf("Teste de estresse, inserir muitos elementos na heap\n\n");
+
+    struct tree_t *t2 = tree_create();
     if (t == NULL) {
         printf("tree_create falhou\n");
         return 1;
@@ -44,8 +94,6 @@ int main() {
 
     int key;
     char data[50];
-    void* brk_antes;
-    void* brk_depois;
 
     int chaves_parte_1[1000];
     for (int i = 0; i < 1000; i++) {
@@ -58,7 +106,7 @@ int main() {
     for(int i = 0; i < 1000; i++){
         key = chaves_parte_1[i];
         sprintf(data, "dado-%d", i);
-        tree_insert(t, key, data);
+        tree_insert(t2, key, data);
     }
     printf("Parte 1 concluída \n\n");
     printf("  -> Tamanho da Free List: %lu (Esperado: 0)\n", LIST_SIZE);
@@ -69,7 +117,7 @@ int main() {
     // deleta elementos aleatórios da bst
     for(int i = 0; i < 1000; i++){
         if(i % 2 == 0)
-            tree_delete(t, chaves_parte_1[i]);
+            tree_delete(t2, chaves_parte_1[i]);
     }
     printf("Parte 2 concluída \n\n");
     printf("  -> Tamanho da Free List: %lu (Esperado: 500)\n", LIST_SIZE);
@@ -92,7 +140,7 @@ int main() {
     for(int i = 0; i < 1000; i++){
         key = chaves_parte_3[i];
         sprintf(data, "dado-%d", i);
-        tree_insert(t, key, data);
+        tree_insert(t2, key, data);
     }
     brk_depois = setup_brk();
     printf("Parte 3 concluída \n\n");
@@ -110,7 +158,7 @@ int main() {
     brk_antes = setup_brk();
     printf("  -> BRK ANTES da Liberação: %p\n", brk_antes);
 
-    free_tree(t->root);
+    free_tree(t2->root);
     memory_free(t);
     printf("Parte 4 Concluída.\n\n");
 

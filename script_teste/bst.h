@@ -21,6 +21,8 @@ struct node_t *node_search (struct node_t *n, int key);
 
 struct node_t *tree_max(struct node_t *x);
 
+void print_tree (struct node_t *root, int h);
+
 void tree_insert(struct tree_t *t, int key, char* data);
 
 void tree_delete(struct tree_t *t, int key);
