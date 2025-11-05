@@ -10,7 +10,7 @@ LDFLAGS = -no-pie -z noexecstack
 SRC_C_DIR = script_teste
 SRC_ASM_DIR = heap_implementation
 
-OBJS = main_bst.o bst.o heap.o heap_utils.o
+OBJS = main.o bst.o heap.o heap_utils.o
 
 ASM_DEPS = $(SRC_ASM_DIR)/heap_const.inc
 
@@ -22,7 +22,7 @@ main: $(OBJS)
 	$(CC) $(LDFLAGS) $(OBJS) -o main
 	@echo "Executável 'main' criado com sucesso!"
 
-main_bst.o: $(SRC_C_DIR)/main_bst.c $(SRC_C_DIR)/bst.h
+main.o: $(SRC_C_DIR)/main.c $(SRC_C_DIR)/bst.h
 	@echo "Compilando o código C..."
 	$(CC) $(CFLAGS) -c $< -o $@
 

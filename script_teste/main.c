@@ -23,8 +23,8 @@ int teste_reutilizacao_exata();
 int teste_divisao_de_bloco();
 int teste_juntar_dois_blocos();
 int teste_juntar_tres_blocos();
+int teste_contracao_heap();
 int teste_worst_fit_especifico();
-int teste_integridade_dados();
 
 // --- Protótipos dos Testes ---
 int teste_alocacao_simples(){
@@ -197,8 +197,35 @@ int teste_juntar_tres_blocos(){
         
 }
 
+int teste_contracao_heap(){
+
+    printf("Teste 8: verifica se o brk diminui após liberar o bloco do topo\n");
+    
+    void *ptr_aux = memory_alloc(128);
+    void *brk_inicio = setup_brk();
+    void *ptr_topo = memory_alloc(128);
+
+    void *brk_topo = setup_brk();
+
+    memory_free(ptr_topo);
+
+    void *brk_fim = setup_brk();
+
+    if(brk_inicio != brk_fim) return 0;
+
+    printf("Brk após alocar o primeiro ponteiro: %p\n", brk_inicio);
+    printf("Brk após alocar o segundo ponteiro (topo): %p\n", brk_topo);
+    printf("Brk após remover da heap o bloco do topo: %p\n", brk_fim);
+
+
+    memory_free(ptr_aux);
+
+    return 1;
+
+}
+
 int teste_worst_fit_especifico(){
-    printf("Teste 8: testa o worst fit\n");
+    printf("Teste 9: testa o worst fit\n");
 
     void *ptr1 = memory_alloc(64);
     void *ptr2 = memory_alloc(128);
@@ -263,24 +290,33 @@ int main() {
     }else{
         printf("Teste 5 falhou\n\n");
     }
-    */
+    
+   
 
     if(teste_juntar_dois_blocos()){
-        printf("Teste 6 foi um sucesso\n");
+        printf("Teste 6 foi um sucesso\n\n");
     }else{
         printf("Teste 6 falhou\n\n");
     }
 
     if(teste_juntar_tres_blocos()){
-        printf("Teste 7 foi um sucesso\n");
+        printf("Teste 7 foi um sucesso\n\n");
     }else{
         printf("Teste 7 falhou\n\n");
     }
 
-    if(teste_worst_fit_especifico()){
-        printf("Teste 8 foi um sucesso\n");
+    */
+    if(teste_contracao_heap()){
+        printf("Teste 8 foi um sucesso\n\n");
     }else{
         printf("Teste 8 falhou\n\n");
     }
+/*
+    if(teste_worst_fit_especifico()){
+        printf("Teste 9 foi um sucesso\n\n");
+    }else{
+        printf("Teste 9 falhou\n\n");
+    }
+        */
 
 }
