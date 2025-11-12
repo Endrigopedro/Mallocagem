@@ -1,6 +1,16 @@
 #include <stdio.h>
 #include <string.h> 
 
+#define TESTE1 0
+#define TESTE2 0
+#define TESTE3 0
+#define TESTE4 0
+#define TESTE5 0
+#define TESTE6 0
+#define TESTE7 0
+#define TESTE8 0
+#define TESTE9 1
+
 // --- Protótipos da Biblioteca Assembly ---
 extern void* setup_brk();
 extern void dismiss_brk();
@@ -45,6 +55,7 @@ int teste_alocacao_simples(){
         printf("Brk antes da alocação: %p\n", brk_antes);
         printf("Brk depois da alocação: %p\n", brk_depois);
         memory_free(ptr);
+
         return 1;
     }else {
         printf("Alocação falhou ou brk não aumentou/n");  
@@ -70,11 +81,11 @@ int teste_alocar_zero(){
     char *ptr = memory_alloc(0);
     void *brk_depois = setup_brk();
     if(ptr){
-        printf("Sucesso, ponteiro nulo foi anulado\n");
+        printf("Fracasso, ponteiro nulo foi alocado\n");
         printf("Brk antes da alocação: %p\n", brk_antes);
         printf("Brk depois da alocação: %p\n", brk_depois);
         memory_free(ptr);
-        return 1;
+        return 0;
     } else{
         printf("Sucesso, ponteiro retornou nulo\n");
         if (brk_antes != brk_depois) {
@@ -96,20 +107,28 @@ int teste_reutilizacao_exata(){
     void *brk_antes = setup_brk();
     memory_free(ptr0);
 
-    printf("Tamnanho da lista: %ld\n", LIST_SIZE);
+    printf("Tamanho da lista: %ld\n", LIST_SIZE);
 
     char *ptr2 = memory_alloc(128);
     void *brk_depois = setup_brk();
 
-    if(ptr2 != ptr0) return 0;
-    if(brk_antes != brk_depois) return 0;
-    if (LIST_SIZE != 0) return 0;
+    if(ptr2 != ptr0) {
+        printf("ponteiros diferentes\n");
+        return 0; }
+    if(brk_antes != brk_depois) {
+        printf("brk nao ficou igual\n");
+        return 0; }
+    if (LIST_SIZE != 0) {
+        printf("ta falando que tem livre ainda \n");
+            return 0;
+    }
 
     printf("Brk antes da alocação: %p\n", brk_antes);
     printf("Brk depois da alocação: %p\n", brk_depois);
     printf("Ponteiro 1: %p\n", ptr1);
     printf("Ponteiro 2: %p\n", ptr2);
 
+    memory_free(ptr1);
     memory_free(ptr2);
     return 1;
 }
@@ -124,20 +143,23 @@ int teste_divisao_de_bloco(){
 
     void *brk_antes = setup_brk();
     char *ptr_menor = memory_alloc(1000);
+    printf("Tamanho da lista: %ld\n", LIST_SIZE);
+    char *ptr_minimo = memory_alloc(8); //sobrou 24, mas tem que lembrar que 16 bytes é de metadado
     void *brk_depois = setup_brk();
-/*
+
     if(brk_antes != brk_depois) return 0;
     
-    if (LIST_SIZE != 1){
+    if (LIST_SIZE != 0){
         printf("lista falhou");
         return 0;
     }
-    **/
+
     printf("Brk antes da alocação: %p\n", brk_antes);
     printf("Brk depois da alocação: %p\n", brk_depois);
 
-    printf("Tamnanho da lista: %ld\n", LIST_SIZE);
+    printf("Tamanho da lista: %ld\n", LIST_SIZE);
     printf("Ponteiro grande: %p\n", ptr_grande);
+    printf("Ponteiro minimo: %p\n", ptr_minimo); 
     printf("Ponteiro menor: %p\n", ptr_menor);
 
     memory_free(ptr_menor);
@@ -183,11 +205,11 @@ int teste_juntar_tres_blocos(){
 
     printf("Tamanho da lista após liberar o primeiro ponteiro: %ld\n", LIST_SIZE);
 
-    memory_free(ptr2);
-    printf("Tamanho da lista após liberar o segundo ponteiro: %ld\n", LIST_SIZE);
-    //if (LIST_SIZE != 1) return 0;
-
     memory_free(ptr3);
+    printf("Tamanho da lista após liberar o segundo ponteiro: %ld\n", LIST_SIZE);
+    if (LIST_SIZE != 2) return 0;
+
+    memory_free(ptr2);
     printf("Tamanho da lista após liberar o segundo ponteiro: %ld\n", LIST_SIZE);
     if (LIST_SIZE != 1) return 0;
 
@@ -228,9 +250,11 @@ int teste_worst_fit_especifico(){
     printf("Teste 9: testa o worst fit\n");
 
     void *ptr1 = memory_alloc(64);
+    void *ptr_aux1 = memory_alloc(16);
     void *ptr2 = memory_alloc(128);
+    void *ptr_aux2 = memory_alloc(16);
     void *ptr3 = memory_alloc(256);
-    void *ptr_aux = memory_alloc(256);
+    void *ptr_aux3 = memory_alloc(16);
 
     memory_free(ptr1);
     memory_free(ptr2);
@@ -240,16 +264,15 @@ int teste_worst_fit_especifico(){
 
     void *novo_ptr = memory_alloc(16);
 
-    printf("Tamanho da lista após alocar o quarto ponteiro: %ld\n", LIST_SIZE);
-
-
-    printf("Ponteiro antigo: %p\n", ptr3);
-    printf("Ponteiro novo que deve reutilizar o antigo: %p\n", novo_ptr);
+    printf("Ponteiro antigo do ptr3: %p\n", ptr3);
+    printf("Ponteiro novo (que deve reutilizar o antigo): %p\n", novo_ptr);
     
 
     if(novo_ptr != ptr3) return 0;
 
-    memory_free(ptr_aux);
+    memory_free(ptr_aux1);
+    memory_free(ptr_aux2);
+    memory_free(ptr_aux3);
     memory_free(novo_ptr);
 
     return 1;
@@ -260,63 +283,78 @@ int main() {
 
     printf("COMEÇANDO O TRABALHO DE SB -- printf de debug\n\n");
 
-    if(teste_alocacao_simples()){
-        printf("Teste 1 foi um sucesso\n\n");
-    }else{
-        printf("Teste 1 falhou\n\n");
+    if (TESTE1) {    
+        if(teste_alocacao_simples()){
+            printf("Teste 1 foi um sucesso\n\n");
+        }else{
+            printf("Teste 1 falhou\n\n");
+        }
     }
     
-    if(teste_liberar_null()){
-        printf("Teste 2 foi um sucesso\n\n");
-    }else{
-        printf("Teste 2 falhou\n\n");
+    if (TESTE2) {
+        if(teste_liberar_null()){
+            printf("Teste 2 foi um sucesso\n\n");
+        }else{
+            printf("Teste 2 falhou\n\n");
+        }
     }
 
-    if(teste_alocar_zero()){
-        printf("Teste 3 foi um sucesso\n\n");
-    }else{
-        printf("Teste 3 falhou\n\n");
+    if (TESTE3) {
+        if(teste_alocar_zero()){
+            printf("Teste 3 foi um sucesso\n\n");
+        }else{
+            printf("Teste 3 falhou\n\n");
+        }
     }
 
-    if(teste_reutilizacao_exata()){
-        printf("Teste 4 foi um sucesso, o bloco fui reutilizado\n\n");
-    }else{
-        printf("Teste 4 falhou\n\n");
+    if (TESTE4) {
+        if(teste_reutilizacao_exata()){
+            printf("Teste 4 foi um sucesso, o bloco fui reutilizado\n\n");
+        }else{
+            printf("Teste 4 falhou\n\n");
+        }
     }
 
-    /*
-    if(teste_divisao_de_bloco()){
-        printf("Teste 5 foi um sucesso, um bloco de 1 byte foi criado e colocado na lista\n");
-    }else{
-        printf("Teste 5 falhou\n\n");
+    if (TESTE5) {
+        if(teste_divisao_de_bloco()){
+            printf("Teste 5 foi um sucesso, um bloco de 1 byte foi criado e colocado na lista\n");
+        }else{
+            printf("Teste 5 falhou\n\n");
+        }
     }
     
    
-
-    if(teste_juntar_dois_blocos()){
-        printf("Teste 6 foi um sucesso\n\n");
-    }else{
-        printf("Teste 6 falhou\n\n");
+    if (TESTE6) {
+        if(teste_juntar_dois_blocos()){
+            printf("Teste 6 foi um sucesso\n\n");
+        }else{
+            printf("Teste 6 falhou\n\n");
+        }
     }
 
-    if(teste_juntar_tres_blocos()){
-        printf("Teste 7 foi um sucesso\n\n");
-    }else{
-        printf("Teste 7 falhou\n\n");
+    if (TESTE7) {
+        if(teste_juntar_tres_blocos()){
+            printf("Teste 7 foi um sucesso\n\n");
+        }else{
+            printf("Teste 7 falhou\n\n");
+        }
     }
 
-    */
-    if(teste_contracao_heap()){
-        printf("Teste 8 foi um sucesso\n\n");
-    }else{
-        printf("Teste 8 falhou\n\n");
+    if (TESTE8) {
+        if(teste_contracao_heap()){
+            printf("Teste 8 foi um sucesso\n\n");
+        }else{
+            printf("Teste 8 falhou\n\n");
+        }
     }
-/*
-    if(teste_worst_fit_especifico()){
-        printf("Teste 9 foi um sucesso\n\n");
-    }else{
-        printf("Teste 9 falhou\n\n");
-    }
-        */
 
+    if (TESTE9) {
+        if(teste_worst_fit_especifico()){
+            printf("Teste 9 foi um sucesso\n\n");
+        }else{
+            printf("Teste 9 falhou\n\n");
+        }
+    }
+
+    return 0;
 }

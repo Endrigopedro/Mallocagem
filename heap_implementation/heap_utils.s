@@ -375,7 +375,7 @@ find_worst_fit_block:
     cmp rcx, rdi            ; if tamanho_maior_bloco >= tamanho_necessario
     jl _not_found           
 
-    mov rax, rbx  ; guarda o valor de retorno do header do bloco
+    mov rax, rbx  ; retorna o ponteiro do bloco encontrado
     jmp _found
 
 _not_found:

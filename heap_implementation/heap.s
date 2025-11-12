@@ -40,6 +40,7 @@ extern contract_brk
 ; nas demais chamadas ele retorna o valor do topo da brk , como se fosse um "get_brk"
 setup_brk:
     push rbp 
+    push rdi
     mov rbp, rsp
 
     mov rax, 12   ; 12 é a sycall de "brk"
@@ -52,6 +53,7 @@ setup_brk:
     mov [heap_start], rax
 
 _end_setup_brk:
+    pop rdi
     pop rbp
     ret
 
@@ -122,6 +124,7 @@ _block_found:
     
     mov rdi, rbx
     mov rsi, r12            ; rsi = tamanho_total_necessario
+
     call split_block  ; se possível ele divide o bloco alocado em dois (o que vai ser usado e o que não)
 
 _finalize:
@@ -157,9 +160,7 @@ memory_free:
     jnz _invalid_pointer
 
     ; verifica se o ponteiro esta no intervalo de memoria da heap
-    push rdi
     call setup_brk
-    pop rdi
 
     cmp rdi, rax ; ponteiro >= brk_atual:
     jge _invalid_pointer

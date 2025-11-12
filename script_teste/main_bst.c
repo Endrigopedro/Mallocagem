@@ -183,5 +183,7 @@ int main() {
         printf("FALHA: Heap não está funcional.\n");
     }
     
+    void *ptr = memory_alloc(1000);
+    memory_free(ptr+8);
     return 0;
 }

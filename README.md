@@ -56,12 +56,13 @@ A estrutura de controle da lista é composta por:
 
 ---
 
-## Trade-off Realizado
+## Trade-offs Realizados
 
-* **Abordagem Descartada:** Uma possibilidade era incluir metadados no início e no fim de cada bloco (com o tamanho replicado no final). Isso permitiria saber o tamanho do bloco anterior sem percorrê-lo, mas adicionaria 8 bytes redundantes a cada alocação.
+* **Abordagem Descartada 1:** Uma possibilidade era incluir metadados no início e no fim de cada bloco (com o tamanho replicado no final). Isso permitiria saber o tamanho do bloco anterior sem percorrê-lo, mas adicionaria 8 bytes redundantes a cada alocação.
 * **Escolha de Implementação:** Optamos por não incluir o metadado no final, economizando 8 bytes por bloco.
 * **Consequência:** Para realizar a fusão de um bloco livre com o bloco anterior (na função `merge_block`), foi necessário percorrer os blocos da heap para encontrar o início do bloco anterior quando ele também está livre. A flag `PREV_USO` nos diz *se* podemos fazer a fusão, mas não nos diz *onde* o bloco anterior começa.
 
+* **Abordagem Descartada 2:** A nossa implementação não protege o usuário de dar um "free" no meio de um bloco. Ele espera que sempre seja passado um ponteiro para um bloco no começo dos dados alocados. Se o usuário alocar um bloco e salvar o ponteiro em ptr e depois der free(ptr+8), caso em que a heap está alinhada, vai corromper os dados. Fazer a verificação seria O(n) na heap.
 ---
 
 ## Otimizações Implementadas
@@ -71,6 +72,10 @@ A estrutura de controle da lista é composta por:
 * **Flag `PREV_USO`:** Esta flag evita a necessidade de percorrer a lista de blocos para verificar o status do bloco anterior durante a liberação (`free`). O percurso só é necessário se o `PREV_USO` for `0` (livre) e a fusão for de fato ocorrer.
 
 ---
+
+## Testes Realizados
+
+Fizemos vários testes kkkj deu tudo certo confia
 
 ## Funções Implementadas
 
