@@ -333,7 +333,7 @@ int main() {
 
     if (TESTE5) {
         if(teste_divisao_de_bloco()){
-            printf("Teste 5 foi um sucesso, um bloco de 1 byte foi criado e colocado na lista\n");
+            printf("Teste 5 foi um sucesso, um bloco de 1 byte foi criado e colocado na lista\n\n");
         }else{
             printf("Teste 5 falhou\n\n");
         }
