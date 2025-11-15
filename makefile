@@ -53,4 +53,4 @@ heap_utils.o: $(SRC_ASM_DIR)/heap_utils.s $(ASM_DEPS)
 .PHONY: clean
 clean:
 	@echo "Limpando arquivos compilados..."
-	rm -f main $(OBJS_ALL)
+	rm -f main main_bst $(OBJS_ALL)
