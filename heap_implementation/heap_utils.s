@@ -22,6 +22,7 @@ section .text
     global finalize_block
     global contract_brk
 
+    global is_valid_header
 
     extern setup_brk
 
@@ -439,7 +440,6 @@ _split_done:
 
 ; percorre a heap desde o início e encontra o bloco imediatamente anterior ao alvo, retornando esse endereço
 ; @param endereço alvo 
-; observação: endereço alvo precisa ser um header válido
 find_prev_block:
     push rbp
     mov rbp, rsp
@@ -455,6 +455,9 @@ find_prev_block:
     je _find_prev_done      ; 
 
 _find_prev_loop:
+    cmp rsi, rcx
+    jg _find_prev_invalid
+
     mov rbx, [rsi + BLOCK_SIZE_AND_USE] ; rbx = header_atual
     and rbx, SIZE_MASK      ; rbx = tamanho_atual
     
@@ -468,6 +471,10 @@ _find_prev_loop:
 
 _found_prev:
     mov rax, rsi            ; Retorna o ponteiro do bloco anterior
+    jmp _find_prev_done
+
+_find_prev_invalid:
+    xor rax, rax
     
 _find_prev_done:
     pop rdx
@@ -584,6 +591,54 @@ finalize_block:
     mov [rcx + BLOCK_SIZE_AND_USE], rax
     
 _finalize_done:
+    pop rcx
+    pop rbx
+    pop rbp
+    ret
+
+
+; Verifica se um ponteiro é um header de bloco válido
+; usando a função find_prev_block
+; @param rdi ponteiro para o header que queremos validar
+is_valid_header:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push rcx
+    push rdx
+    
+    mov rcx, rdi            ; rcx = potential_header 
+    
+    call find_prev_block    ; rax = ponteiro_anterior (ou 0)
+    
+    cmp rax, 0
+    jne _check_prev_block   ; rax != 0, encontramos um bloco anterior
+
+    ; verifica se é o primeiro bloco da heap
+    mov rbx, [heap_start]
+    cmp rcx, rbx            
+    je _valid_header        
+    jmp _invalid_header     
+
+_check_prev_block:
+    mov rbx, [rax + BLOCK_SIZE_AND_USE] ; rbx = header_prev_block
+    and rbx, SIZE_MASK      ; rbx = tamanho_prev_block
+    
+    lea rdx, [rax + rbx]    ; rdx = prev_block + tamanho_prev_block
+    
+    cmp rdx, rcx            ; if ( (prev + size) == potential_header )
+    je _valid_header        
+    jmp _invalid_header     
+
+_valid_header:
+    mov rax, 1
+    jmp _validate_done
+
+_invalid_header:
+    xor rax, rax
+
+_validate_done:
+    pop rdx
     pop rcx
     pop rbx
     pop rbp

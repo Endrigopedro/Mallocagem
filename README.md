@@ -33,7 +33,7 @@ A implementação do trabalho foi dividido em 2 pastas:
 
 ### Alinhamento e Estrutura dos Metadados
 
-* **Alinhamento:** Todos os blocos são alinhados em **8 bytes**, o que garante que os 3 últimos bits de qualquer endereço de bloco sejam `000`.
+* **Alinhamento:** Todos os blocos são alinhados em **8 bytes**, o que garante que os 3 últimos bits de qualquer endereço de bloco sejam `000`. Tal prática foi fundamentada pelo artigo da Azeria, em que o alinhamento a 8 bytes é necessário para arquiteturas de 32 bits, e alinhamento a 16 bytes em arquitetura de 64 bits por causa das alocações consideradas grandes.
 * **`Tamanho_e_uso` (8 bytes):** Esta estrutura armazena o tamanho total do bloco e duas flags de status.
     * Como o tamanho é sempre múltiplo de 8, os 3 bits menos significativos seriam `0`.
     * Para otimizar o armazenamento, utilizamos esses bits para as flags:
@@ -41,13 +41,13 @@ A implementação do trabalho foi dividido em 2 pastas:
         * **Bit 1:** Flag `PREV_USO` (indica se o bloco anterior está em uso).
         * **Bit 2:** Não utilizado.
 * **`Ponteiro_proximo_free` (8 bytes):**
-    * Presente apenas em blocos livres.
+    * Presente apenas em blocos livres. Em blocos ocupados, contém lixo de memória.
     * Guarda o endereço de memória para o próximo bloco livre na lista encadeada.
 * **Contração do Topo da Heap:** Quando o último bloco da heap é desalocado (memory_free), o topo da heap se contraí. Ou seja, o valor de brk é diminuido.
 
 ### Lista Encadeada de Blocos Livres
 
-Foi implementada uma lista encadeada de blocos livres **ordenada pelo tamanho**. Esta abordagem otimiza a procura por um espaço livre para alocação (especialmente para a estratégia `worst-fit`).
+Foi implementada uma lista encadeada de blocos livres **ordenada pelo tamanho**. Esta abordagem otimiza a procura por um espaço livre para alocação para a estratégia `worst-fit`. Para a estratégia de `best-fit` seria necessário percorrer um tanto dessa lista até achar o melhor candidato, e na estratégia `first-fit` essa lista poderia não estar ordenada.
 
 A estrutura de controle da lista é composta por:
 * Ponteiro para o primeiro elemento (o menor bloco livre).
@@ -62,7 +62,7 @@ A estrutura de controle da lista é composta por:
 * **Escolha de Implementação:** Optamos por não incluir o metadado no final, economizando 8 bytes por bloco.
 * **Consequência:** Para realizar a fusão de um bloco livre com o bloco anterior (na função `merge_block`), foi necessário percorrer os blocos da heap para encontrar o início do bloco anterior quando ele também está livre. A flag `PREV_USO` nos diz *se* podemos fazer a fusão, mas não nos diz *onde* o bloco anterior começa.
 
-* **Abordagem Descartada 2:** A nossa implementação não protege o usuário de dar um "free" no meio de um bloco. Ele espera que sempre seja passado um ponteiro para um bloco no começo dos dados alocados. Se o usuário alocar um bloco e salvar o ponteiro em ptr e depois der free(ptr+8), caso em que a heap está alinhada, vai corromper os dados. Fazer a verificação seria O(n) na heap.
+* **Abordagem Escolhida 2:** 
 ---
 
 ## Otimizações Implementadas
@@ -98,7 +98,7 @@ heap_utils.s:
 * **extend_heap:** Aloca um novo bloco no final da heap. Se o último bloco da heap estiver livre ele dá merge com o novo alocado.
 * **finalize_block:** Seta o bit de USE do bloco e atualiza o PREV_USE do próximo bloco.
 * **contract_brk:** Diminui o topo do brk sobrescrevendo o valor de brk pelo parâmetro.
-
+* **is_valid_header:** Verifica se o ponteiro passado é um header de algum bloco da heap.
 ---
 
 ## Problemas Encontrados
@@ -106,7 +106,3 @@ heap_utils.s:
 > **Inconsistência com `printf`**
 >
 > A função `printf` utiliza `malloc` internamente para alocar memória. Para evitar que as chamadas de `printf` (usadas para depuração) interferissem com o estado do nosso gerenciador de heap, adicionamos uma chamada "fantasma" ao `printf` no início das nossas funções. Isso força a alocação inicial de `printf` antes que nossas operações de heap comecem, evitando inconsistências.
-
-> **Bug em Memory Free**
->
-> Se o parâmetro de memory_free for um ponteiro dentro do intervalo da heap, mas que não aponta para o começo de um bloco de dados, não é feito a verificação e o programa prossegue com erro.

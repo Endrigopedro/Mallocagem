@@ -1,15 +1,16 @@
 #include <stdio.h>
 #include <string.h> 
 
-#define TESTE1 0
-#define TESTE2 0
-#define TESTE3 0
-#define TESTE4 0
-#define TESTE5 0
-#define TESTE6 0
-#define TESTE7 0
-#define TESTE8 0
+#define TESTE1 1
+#define TESTE2 1
+#define TESTE3 1
+#define TESTE4 1
+#define TESTE5 1
+#define TESTE6 1
+#define TESTE7 1
+#define TESTE8 1
 #define TESTE9 1
+#define TESTE10 1
 
 // --- Protótipos da Biblioteca Assembly ---
 extern void* setup_brk();
@@ -18,7 +19,7 @@ extern unsigned long heap_start;
 
 // Nossas funções principais da biblioteca
 extern void* memory_alloc(unsigned long size);
-extern void memory_free(void* ptr);
+extern int memory_free(void* ptr);
 
 // --- Acessores para Globais Assembly (para Debug) ---
 extern unsigned long list_manager[3];
@@ -279,6 +280,21 @@ int teste_worst_fit_especifico(){
 
 }
 
+int teste_free_invalido() {
+    printf("Teste 10: testa um free invalido no meio do bloco (não é inicio dos dados)\n");
+    void *ptr = memory_alloc(1000);
+    int tentativa = free(ptr+16);
+    printf("Tentativa de free em ponteiro que não é inicio do dado: %d \n", tentativa);
+    if (tentativa == 1) {
+        printf(" Free errado foi validado \n");
+        free(ptr);
+        return 0;
+    }
+    printf("Free errado não foi validado \n");
+    free(ptr);
+    return 1;
+}
+
 int main() {
 
     printf("COMEÇANDO O TRABALHO DE SB -- printf de debug\n\n");
@@ -356,5 +372,12 @@ int main() {
         }
     }
 
+    if (TESTE10) {
+        if(teste_free_invalido()) {
+            printf("Teste 10 foi um sucesso\n\n");
+        } else{
+            printf("Teste 10 falhou\n\n");
+        }
+    }
     return 0;
 }

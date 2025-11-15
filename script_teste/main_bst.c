@@ -9,7 +9,7 @@ extern unsigned long heap_start;
 
 // Nossas funções principais da biblioteca
 extern void* memory_alloc(unsigned long size);
-extern void memory_free(void* ptr);
+extern int memory_free(void* ptr);
 
 // Estrutura da lista para debug
 extern unsigned long list_manager[3];
@@ -183,7 +183,5 @@ int main() {
         printf("FALHA: Heap não está funcional.\n");
     }
     
-    void *ptr = memory_alloc(1000);
-    memory_free(ptr+8);
     return 0;
 }

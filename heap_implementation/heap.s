@@ -34,6 +34,7 @@ extern finalize_block
 ; funções auxiliares para o free
 extern merge_block
 extern contract_brk
+extern is_valid_header
 
 
 ; na primeira chamada ele trava o valor inicial na global heap_start
@@ -155,31 +156,38 @@ memory_free:
     cmp rdi, 0
     je _invalid_pointer
 
-    ; verifica se o ponteiro esta alinhada com a heap esta alinhada 
-    test rdi, ~SIZE_MASK
-    jnz _invalid_pointer
-
-    ; verifica se o ponteiro esta no intervalo de memoria da heap
+    ; verifica se ponteiro >= brk
     call setup_brk
-
-    cmp rdi, rax ; ponteiro >= brk_atual:
+    cmp rdi, rax 
     jge _invalid_pointer
 
+    ; verifica se ponteiro < primeiro_bloco
     mov rsi, [heap_start]
     add rsi, BLOCK_DATA
-    cmp rdi, rsi ; ponteiro < primeiro ponteiro valido?
+    cmp rdi, rsi ; ponteiro 
     jl _invalid_pointer
 
-    lea rbx, [rdi - BLOCK_DATA]
-    mov rbx, [rbx + BLOCK_SIZE_AND_USE]
-    test rbx, FLAG_USED
-    jz _invalid_pointer
+    ; verifica se o ponteiro aponta para um header
+    lea rbx, [rdi - BLOCK_DATA] ; rbx = potential_header
+    push rdi                    
+    mov rdi, rbx                
+    call is_valid_header
+    pop rdi                     
+    cmp rax, 0                  
+    je _invalid_pointer         
 
-    ; vai pro começo do bloco
+    ; verifica se o bloco está já está como livre (evitar double free)
+    lea rbx, [rdi - BLOCK_DATA]
+    mov rax, [rbx + BLOCK_SIZE_AND_USE] 
+    
+    test rax, FLAG_USED         
+    jz _invalid_pointer         
+
+    ; vai pro começo do bloco (agora rdi = header_ptr)
     sub rdi, BLOCK_DATA
 
-    ; normaliza os ultimos bits para pegar so o tamanho
-    mov rbx, [rdi + BLOCK_SIZE_AND_USE] ; rbx = header_B (com USO=0)
+    ; pega o header
+    mov rbx, [rdi + BLOCK_SIZE_AND_USE] 
     mov r10, rbx
     and r10, SIZE_MASK      ; r10 = tamanho_B
 
@@ -197,7 +205,7 @@ _free_top:
     call merge_block ; se o bloco anterior ao topo estiver livre, junta os dois e libera memoria
     mov rdi, rax
     call contract_brk
-    jmp _end_free_top
+    jmp _valid_pointer
 
 _end_free:
     mov rbx, [rdi + BLOCK_SIZE_AND_USE]
@@ -207,6 +215,9 @@ _end_free:
     mov rdi, rax
     ; insere o bloco na lista
     call insert_nodo   
+
+_valid_pointer:
+    mov rax, 1
     jmp _end_free_top
 
 _invalid_pointer:
