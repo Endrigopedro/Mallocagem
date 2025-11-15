@@ -283,15 +283,15 @@ int teste_worst_fit_especifico(){
 int teste_free_invalido() {
     printf("Teste 10: testa um free invalido no meio do bloco (não é inicio dos dados)\n");
     void *ptr = memory_alloc(1000);
-    int tentativa = free(ptr+16);
+    int tentativa = memory_free(ptr+16);
     printf("Tentativa de free em ponteiro que não é inicio do dado: %d \n", tentativa);
     if (tentativa == 1) {
         printf(" Free errado foi validado \n");
-        free(ptr);
+        memory_free(ptr);
         return 0;
     }
     printf("Free errado não foi validado \n");
-    free(ptr);
+    memory_free(ptr);
     return 1;
 }
 
