@@ -46,7 +46,7 @@ setup_brk:
     push r11 ; é alterado pela syscall
     mov rbp, rsp
 
-    mov rax, 12   ; 12 é a sycall de "brk"
+    mov rax, 12 ; 12 é a sycall de "brk"
     mov rdi, 0 
     syscall
 
@@ -72,10 +72,10 @@ dismiss_brk:
     mov rdi, [heap_start]
 
     cmp rdi, 0
-    je _end_dismiss_brk  ; medida protetiva para o "dismiss" não ser chamado antes do setup
+    je _end_dismiss_brk ; medida protetiva para o "dismiss" não ser chamado antes do setup
 
     mov rax, 12           
-    syscall  ; rdi é o heap_start
+    syscall ; rdi é o heap_start
 
 _end_dismiss_brk:
     pop rbp
@@ -93,7 +93,7 @@ memory_alloc:
     push r12
 
     cmp rdi, 0
-    jle _alloc_failed     ; se bytes <= 0, retorna falha (0)
+    jle _alloc_failed ; se bytes <= 0, retorna falha (0)
 
     cmp qword [init_list], 1
     je _init_done
@@ -106,41 +106,41 @@ memory_alloc:
 
 _init_done:
     call calculate_block_size
-    mov r12, rax            ; r12 = tamanho_total_necessario
+    mov r12, rax ; r12 = tamanho_total_necessario
 
     mov rdi, r12
-    call find_worst_fit_block  ; tenta encontrar um bloco livre
+    call find_worst_fit_block ; tenta encontrar um bloco livre
 
     cmp rax, 0
     jne _block_found
 
 _no_block_found:
-    mov rdi, r12            ; rdi = tamanho_total_necessario
+    mov rdi, r12 ; rdi = tamanho_total_necessario
     call extend_heap
     cmp rax, -1
     je _alloc_failed
-    mov rbx, rax            ; rbx = ponteiro_novo_bloco
+    mov rbx, rax ; rbx = ponteiro_novo_bloco
     jmp _finalize
 
 _block_found:
-    mov rbx, rax            ; rbx = ponteiro_bloco_encontrado
+    mov rbx, rax ; rbx = ponteiro_bloco_encontrado
     mov rdi, rbx
-    call delete_nodo  ; remove da lista encadeada dos livres
+    call delete_nodo ; remove da lista encadeada dos livres
     
     mov rdi, rbx
-    mov rsi, r12            ; rsi = tamanho_total_necessario
+    mov rsi, r12 ; rsi = tamanho_total_necessario
 
-    call split_block  ; se possível ele divide o bloco alocado em dois (o que vai ser usado e o que não)
+    call split_block ; se possível ele divide o bloco alocado em dois (o que vai ser usado e o que não)
 
 _finalize:
-    mov rdi, rbx            ; rdi = ponteiro_bloco_alocado
-    call finalize_block   ; marca o bloco como "em uso" e o próximo com "PREV_USE"
+    mov rdi, rbx ; rdi = ponteiro_bloco_alocado
+    call finalize_block ; marca o bloco como "em uso" e o próximo com "PREV_USE"
     
     lea rax, [rbx + BLOCK_DATA]
     jmp _alloc_done
 
 _alloc_failed:
-    xor rax, rax            ; retorna 0 
+    xor rax, rax ; retorna 0 
 
 _alloc_done:
     pop r12
@@ -193,7 +193,7 @@ memory_free:
     ; pega o header
     mov rbx, [rdi + BLOCK_SIZE_AND_USE] 
     mov r10, rbx
-    and r10, SIZE_MASK      ; r10 = tamanho_B
+    and r10, SIZE_MASK ; r10 = tamanho_B
 
     ; verifica se é o topo
     lea r10, [rdi + r10]
