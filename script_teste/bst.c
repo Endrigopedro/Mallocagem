@@ -2,9 +2,9 @@
 #include <string.h> 
 #include "bst.h"
 
+// Protótipos da Biblioteca Assembly
 extern void* memory_alloc(unsigned long size);
-
-extern void memory_free(void* ptr);
+extern int memory_free(void* ptr);
 
 
 struct tree_t *tree_create(){

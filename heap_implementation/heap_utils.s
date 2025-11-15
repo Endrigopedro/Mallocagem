@@ -100,7 +100,7 @@ insert_nodo:
 
     ; obtem o tamanho do novo bloco (em rdi) para ordenar
     mov r12, [rdi + BLOCK_SIZE_AND_USE]
-    and r12, SIZE_MASK      ; r12 = new_size (tamanho do bloco a inserir)
+    and r12, SIZE_MASK ; r12 = new_size (tamanho do bloco a inserir)
 
     xor rbx, rbx ; nodo anterior
     mov rcx, [list_manager + LIST_FIRST] ; nodo atual
@@ -111,9 +111,9 @@ _traverse_loop_insert:
     je _found_location_insert
 
     mov r13, [rcx + BLOCK_SIZE_AND_USE]
-    and r13, SIZE_MASK      ;  r13 = current_size (tamanho do bloco atual da lista)
+    and r13, SIZE_MASK ; r13 = current_size (tamanho do bloco atual da lista)
 
-    cmp r12, r13            ; if (new_size > current_size)
+    cmp r12, r13 ; if (new_size > current_size)
     jg _found_location_insert ; encontrou a posição (inserir antes do 'rcx', pois é maior)
 
     mov rbx, rcx ; se não achou passa para o proximo nodo

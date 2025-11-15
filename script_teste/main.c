@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h> 
 
+// define para decidir qual caso vamos testar
 #define TESTE1 1
 #define TESTE2 1
 #define TESTE3 1
@@ -12,21 +13,21 @@
 #define TESTE9 1
 #define TESTE10 1
 
-// --- Protótipos da Biblioteca Assembly ---
+// Protótipos da Biblioteca Assembly
 extern void* setup_brk();
 extern void dismiss_brk();
 extern unsigned long heap_start;
-
-// Nossas funções principais da biblioteca
 extern void* memory_alloc(unsigned long size);
 extern int memory_free(void* ptr);
 
-// --- Acessores para Globais Assembly (para Debug) ---
+// Globais Assembly (para Debug)
 extern unsigned long list_manager[3];
 #define LIST_FIRST list_manager[0]
 #define LIST_END   list_manager[1]
 #define LIST_SIZE  list_manager[2]
 
+
+// Casos de teste
 int teste_alocacao_simples();
 int teste_liberar_null();
 int teste_alocar_zero();
@@ -37,7 +38,6 @@ int teste_juntar_tres_blocos();
 int teste_contracao_heap();
 int teste_worst_fit_especifico();
 
-// --- Protótipos dos Testes ---
 int teste_alocacao_simples(){
 
     printf("Teste 1: alocação simples\n");
@@ -139,13 +139,13 @@ int teste_divisao_de_bloco(){
     printf("Teste 5: Fragmentação de um bloco\n");
 
     void *ptr_grande = memory_alloc(1024);
-    void *ptr_aux = memory_alloc(128);
+    void *ptr_aux = memory_alloc(128); // ponteiro auxiliar para não contrair a heap
     memory_free(ptr_grande);
 
     void *brk_antes = setup_brk();
     char *ptr_menor = memory_alloc(1000);
     printf("Tamanho da lista: %ld\n", LIST_SIZE);
-    char *ptr_minimo = memory_alloc(8); //sobrou 24, mas tem que lembrar que 16 bytes é de metadado
+    char *ptr_minimo = memory_alloc(8); //sobrou 24 porém 16 bytes é de metadado
     void *brk_depois = setup_brk();
 
     if(brk_antes != brk_depois) return 0;
@@ -176,7 +176,7 @@ int teste_juntar_dois_blocos(){
     
     void *ptr1 = memory_alloc(128);
     void *ptr2 = memory_alloc(128);
-    void *ptr_aux= memory_alloc(128);
+    void *ptr_aux= memory_alloc(128); // ponteiro auxiliar para não contrair a heap
 
     memory_free(ptr1);
     if (LIST_SIZE != 1) return 0;
@@ -200,7 +200,7 @@ int teste_juntar_tres_blocos(){
     void *ptr1 = memory_alloc(128);
     void *ptr2 = memory_alloc(128);
     void *ptr3 = memory_alloc(128);
-    void *ptr_aux= memory_alloc(128);
+    void *ptr_aux= memory_alloc(128); // ponteiro auxiliar para não contrair a heap
 
     memory_free(ptr1);
     if (LIST_SIZE != 1) return 0;
@@ -252,7 +252,7 @@ int teste_worst_fit_especifico(){
     printf("Teste 9: testa o worst fit\n");
 
     void *ptr1 = memory_alloc(64);
-    void *ptr_aux1 = memory_alloc(16);
+    void *ptr_aux1 = memory_alloc(16); // ponteiros auxiliares para não o ocorrer o merge
     void *ptr2 = memory_alloc(128);
     void *ptr_aux2 = memory_alloc(16);
     void *ptr3 = memory_alloc(256);
@@ -282,15 +282,19 @@ int teste_worst_fit_especifico(){
 }
 
 int teste_free_invalido() {
+
     printf("Teste 10: testa um free invalido no meio do bloco (não é inicio dos dados)\n");
+
     void *ptr = memory_alloc(1000);
     int tentativa = memory_free(ptr+16);
     printf("Tentativa de free em ponteiro que não é inicio do dado: %d \n", tentativa);
+
     if (tentativa == 1) {
         printf(" Free errado foi validado \n");
         memory_free(ptr);
         return 0;
     }
+    
     printf("Free errado não foi validado \n");
     memory_free(ptr);
     return 1;

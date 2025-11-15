@@ -3,7 +3,7 @@
 #include <time.h>
 #include "bst.h"
 
-// --- Protótipos da Biblioteca Assembly ---
+// Protótipos da Biblioteca Assembly
 extern void* setup_brk();
 extern unsigned long heap_start;
 
@@ -17,7 +17,7 @@ extern unsigned long list_manager[3];
 #define LIST_END   list_manager[1]
 #define LIST_SIZE  list_manager[2]
 
-// Função para embaralhar um array
+// Função para embaralhar um array usada para preencher a bst
 void shuffle(int *array, size_t n) {
     if (n > 1) {
         for (size_t i = 0; i < n - 1; i++) {
@@ -44,6 +44,7 @@ int main() {
         return 1;
     }
 
+    // Preenche a bst com dados para verificar se os dados não são corrompidos
     tree_insert(t, 5, "world");
     tree_insert(t, 32, "!");
     tree_insert(t, 1, "hello");
@@ -53,21 +54,24 @@ int main() {
     void *brk_depois = setup_brk();
 
     printf("Brk antes da alocação: %p\n", brk_antes);
-    printf("Brk depois da alocação: %p\n", brk_depois);
+    printf("Brk depois da alocação: %p\n\n", brk_depois);
 
+    printf("Dados guardados na bst:\n");
     print_tree(t->root, 1);
     printf("\n");
 
     printf("Removendo alguns elementos:\n\n");
                 
+    // Libera alguns nodos da bst com dados para verificar se os dados não são corrompidos
     tree_delete(t, 100);
     tree_delete(t, 24);
 
     brk_depois = setup_brk();
 
     printf("Brk antes da remoção: %p\n", brk_antes);
-    printf("Brk depois da remoção: %p\n", brk_depois);
+    printf("Brk depois da remoção: %p\n\n", brk_depois);
 
+    printf("Dados após a remoção de alguns nodos:\n");
     print_tree(t->root, 1);
     printf("\n");
 
@@ -101,7 +105,7 @@ int main() {
     }
     shuffle(chaves_parte_1, 1000);
 
-    printf("Parte 1: Alocação dos nodos\n");
+    printf("Parte 1: Alocação de 1000 nodos\n");
     // preenche a bst com números aleatórios
     for(int i = 0; i < 1000; i++){
         key = chaves_parte_1[i];
@@ -109,8 +113,8 @@ int main() {
         tree_insert(t2, key, data);
     }
     printf("Parte 1 concluída \n\n");
-    printf("  -> Tamanho da Free List: %lu (Esperado: 0)\n", LIST_SIZE);
-    printf("  -> Topo atual do BRK: %p\n", setup_brk());
+    printf("Tamanho da Free List: %lu (Esperado: 0)\n", LIST_SIZE);
+    printf("Topo atual do BRK: %p\n", setup_brk());
     printf("\n");
 
     printf("Parte 2: Liberando alguns nodos\n");
@@ -119,14 +123,13 @@ int main() {
         if(i % 2 == 0)
             tree_delete(t2, chaves_parte_1[i]);
     }
+    printf("Tamanho da Free List: %lu (Esperado: 500)\n", LIST_SIZE);
+    printf("Topo atual do BRK: %p (Não deve ter mudado)\n", setup_brk());
     printf("Parte 2 concluída \n\n");
-    printf("  -> Tamanho da Free List: %lu (Esperado: 500)\n", LIST_SIZE);
-    printf("  -> Topo atual do BRK: %p (Não deve ter mudado)\n", setup_brk());
-    printf("\n");
 
     printf("Parte 3: Alocação de mais nodos\n");
     brk_antes = setup_brk();
-    printf("  -> BRK ANTES da Re-Alocação: %p\n", brk_antes);
+    printf("BRK ANTES da Re-Alocação: %p\n", brk_antes);
 
     int chaves_parte_3[1000];
     for (int i = 0; i < 1000; i++) {
@@ -142,39 +145,38 @@ int main() {
         sprintf(data, "dado-%d", i);
         tree_insert(t2, key, data);
     }
+
     brk_depois = setup_brk();
-    printf("Parte 3 concluída \n\n");
-    printf("  -> BRK DEPOIS da Re-Alocação: %p\n", brk_depois);
+    printf("BRK DEPOIS da Re-Alocação: %p\n", brk_depois);
     if (brk_depois == brk_antes) {
-        printf("  -> SUCESSO: O BRK não mudou.\n");
+        printf("SUCESSO: O BRK não mudou.\n");
     } else {
-        printf("  -> AVISO: O BRK mudou (de %p para %p). Normal por usarmos o worst-fit.\n", brk_antes, brk_depois);
+        printf("AVISO: O BRK mudou (de %p para %p). Normal por usarmos o worst-fit.\n", brk_antes, brk_depois);
     }
-    printf("  -> Tamanho da Free List: %lu (Deve ser baixo)\n", LIST_SIZE);
-    printf("\n");
+    printf("Tamanho da Free List: %lu (Deve ser baixo)\n", LIST_SIZE);
+    printf("Parte 3 concluída \n\n");
 
 
-    printf("Parte 4: Liberação Total\n");
+    printf("Parte 4: Liberação total da bst\n");
     brk_antes = setup_brk();
-    printf("  -> BRK ANTES da Liberação: %p\n", brk_antes);
+    printf("BRK ANTES da Liberação: %p\n", brk_antes);
 
     free_tree(t2->root);
-    memory_free(t);
-    printf("Parte 4 Concluída.\n\n");
+    memory_free(t2);
 
     brk_depois = setup_brk();
 
-    printf("  -> BRK DEPOIS da Liberação: %p\n", brk_depois);
+    printf("BRK DEPOIS da Liberação: %p\n", brk_depois);
     if (brk_depois < brk_antes) {
-        printf("  -> SUCESSO: Heap encolheu (contract_brk funcionou)!\n");
+        printf("SUCESSO: Heap encolheu (contract_brk funcionou)\n");
     } else {
-        printf("  -> FALHA: Heap NÃO encolheu!\n");
+        printf("FALHA: Heap NÃO encolheu!\n");
     }
-    printf("  -> Tamanho da Free List: %lu (Esperado: 0 ou 1)\n", LIST_SIZE);
-    printf("\n");
+    printf("Tamanho da Free List: %lu (Esperado: 0)\n", LIST_SIZE);
+    printf("Parte 4 Concluída.\n\n");
 
 
-    printf("Parte 5: Teste Pós-Liberação ---\n");
+    printf("Parte 5: Teste para verificar se a bst ainda está funcional\n");
     void* ptr_final = memory_alloc(10);
     printf("Alocação final em: %p\n", ptr_final);
     if (ptr_final != NULL) {
