@@ -10,17 +10,29 @@ LDFLAGS = -no-pie -z noexecstack
 SRC_C_DIR = script_teste
 SRC_ASM_DIR = heap_implementation
 
-OBJS = main_bst.o bst.o heap.o heap_utils.o
+OBJS_ALL = main_bst.o bst.o heap.o heap_utils.o main.o
+OBJS_COMMON = heap.o heap_utils.o
+OBJS_BST = main_bst.o bst.o
+OBJS_TEST = main.o
 
 ASM_DEPS = $(SRC_ASM_DIR)/heap_const.inc
 
 
-all: main
+all: main main_bst
 
-main: $(OBJS)
+main: $(OBJS_TEST) $(OBJS_COMMON)
 	@echo "Ligando (linking) os arquivos objeto..."
-	$(CC) $(LDFLAGS) $(OBJS) -o main
+	$(CC) $(LDFLAGS) $(OBJS_TEST) $(OBJS_COMMON) -o main
 	@echo "Executável 'main' criado com sucesso!"
+
+main_bst: $(OBJS_BST) $(OBJS_COMMON)
+	@echo "Ligando (linking) os arquivos objeto..."
+	$(CC) $(LDFLAGS) $(OBJS_BST) $(OBJS_COMMON) -o main_bst
+	@echo "Executável 'main_bst' criado com sucesso!"
+
+main.o: $(SRC_C_DIR)/main.c
+	@echo "Compilando o código C..."
+	$(CC) $(CFLAGS) -c $< -o $@
 
 main_bst.o: $(SRC_C_DIR)/main_bst.c $(SRC_C_DIR)/bst.h
 	@echo "Compilando o código C..."
@@ -41,4 +53,4 @@ heap_utils.o: $(SRC_ASM_DIR)/heap_utils.s $(ASM_DEPS)
 .PHONY: clean
 clean:
 	@echo "Limpando arquivos compilados..."
-	rm -f main $(OBJS)
+	rm -f main $(OBJS_ALL)
