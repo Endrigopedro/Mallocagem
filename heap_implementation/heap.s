@@ -42,6 +42,8 @@ extern is_valid_header
 setup_brk:
     push rbp 
     push rdi
+    push rcx ; é alterado pela syscall
+    push r11 ; é alterado pela syscall
     mov rbp, rsp
 
     mov rax, 12   ; 12 é a sycall de "brk"
@@ -54,6 +56,8 @@ setup_brk:
     mov [heap_start], rax
 
 _end_setup_brk:
+    pop r11
+    pop rcx
     pop rdi
     pop rbp
     ret
@@ -193,9 +197,7 @@ memory_free:
 
     ; verifica se é o topo
     lea r10, [rdi + r10]
-    push rdi
     call setup_brk
-    pop rdi
     cmp rax, r10 ; 
     je _free_top
 

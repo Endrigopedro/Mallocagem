@@ -164,6 +164,7 @@ int teste_divisao_de_bloco(){
     printf("Ponteiro menor: %p\n", ptr_menor);
 
     memory_free(ptr_menor);
+    memory_free(ptr_minimo);
     memory_free(ptr_aux);
 
     return 1;
