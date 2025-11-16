@@ -78,7 +78,7 @@ A estrutura de controle da lista é composta por:
 ## Otimizações Implementadas
 
 * **Lista Ordenada de Blocos Livres:** A lista de blocos livres é ordenada por tamanho. Isso permite que a estratégia `worst-fit` seja implementada em tempo O(1), bastando verificar o último elemento da lista. Na estratégia `best-fit` ainda seria necessário percorrer a heap (no pior caso, completamente).
-* **Expansão da Heap Otimizada:** Ao aumentar a heap (chamar `sbrk`), o sistema verifica se o último bloco da heap (antes da expansão) está livre. Se estiver, em vez de criar um novo bloco, o tamanho desse último bloco é simplesmente aumentado, evitando fragmentação.
+
 * **Flag `PREV_USO`:** Esta flag evita a necessidade de percorrer a lista de blocos para verificar o status do bloco anterior durante a liberação (`free`). O percurso só é necessário se o `PREV_USO` for `0` (livre) e a fusão for de fato ocorrer.
 
 ---
