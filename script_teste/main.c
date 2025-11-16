@@ -13,21 +13,19 @@
 #define TESTE9 1
 #define TESTE10 1
 
-// Protótipos da Biblioteca Assembly
 extern void* setup_brk();
 extern void dismiss_brk();
 extern unsigned long heap_start;
 extern void* memory_alloc(unsigned long size);
 extern int memory_free(void* ptr);
 
-// Globais Assembly (para Debug)
+// gerenciador da lista da heap
 extern unsigned long list_manager[3];
 #define LIST_FIRST list_manager[0]
 #define LIST_END   list_manager[1]
 #define LIST_SIZE  list_manager[2]
 
 
-// Casos de teste
 int teste_alocacao_simples();
 int teste_liberar_null();
 int teste_alocar_zero();
@@ -38,6 +36,7 @@ int teste_juntar_tres_blocos();
 int teste_contracao_heap();
 int teste_worst_fit_especifico();
 
+//teste 1: aloca hellow world para ver se não corrompe
 int teste_alocacao_simples(){
 
     printf("Teste 1: alocação simples\n");
@@ -66,14 +65,24 @@ int teste_alocacao_simples(){
     }
 }
 
+//teste 2 : tenta fazer memory_free(NULL)
 int teste_liberar_null(){
 
-    printf("Teste 2: free em NULL, passa se não crashar\n");
+    printf("Teste 2: free em NULL \n");
 
-    memory_free(NULL);
-    return 1;
+    int status = memory_free(NULL);
+    if (status == 1) {
+        printf("NULL foi liberado e dado como sucesso, ou seja, erro \n");
+        return 0;
+    }
+    else if (status == 0) {
+        printf("memory_free(NULL) retornou 0, ou seja, status de erro porque NULL não é válido \n");     
+        return 1;
+    }
+    return 0; // caso retorne algo que não é 1
 }
 
+//teste 3 : tenta alocar 0 bytes
 int teste_alocar_zero(){
 
     printf("Teste 3: alocação de 0 bytes\n");
@@ -99,7 +108,7 @@ int teste_alocar_zero(){
     }
 }
 
-
+// teste 4 : tenta reutilizar um bloco para alocar memoria
 int teste_reutilizacao_exata(){
 
     printf("Teste 4: reutilização de blocos\n");
@@ -134,6 +143,8 @@ int teste_reutilizacao_exata(){
     return 1;
 }
 
+// teste 5 : testa o split_block, ou seja, se o bloco alocado for muito grande
+// ele divide entre o necessário e o que sobra
 int teste_divisao_de_bloco(){
     
     printf("Teste 5: Fragmentação de um bloco\n");
@@ -170,6 +181,7 @@ int teste_divisao_de_bloco(){
     return 1;
 }
 
+// teste 6: testa se junta dois blocos adjacentes quando dá free
 int teste_juntar_dois_blocos(){
     
     printf("Teste 6: Junta dois blocos seguidos que foram liberados \n");
@@ -193,6 +205,7 @@ int teste_juntar_dois_blocos(){
         
 }
 
+// teste 7: testa se junda três blocos adjacentes quando dá free (junta o de trás e o de frente)
 int teste_juntar_tres_blocos(){
     
     printf("Teste 7: Junta três blocos seguidos que foram liberados \n");
@@ -221,6 +234,7 @@ int teste_juntar_tres_blocos(){
         
 }
 
+// teste 8: verifica se brk diminui quando da free no topo da heap
 int teste_contracao_heap(){
 
     printf("Teste 8: verifica se o brk diminui após liberar o bloco do topo\n");
@@ -248,6 +262,7 @@ int teste_contracao_heap(){
 
 }
 
+// teste 9: verifica se tá fazendo worst fit
 int teste_worst_fit_especifico(){
     printf("Teste 9: testa o worst fit\n");
 
@@ -281,6 +296,8 @@ int teste_worst_fit_especifico(){
 
 }
 
+// teste10: verifica se o is_valid_header está validando mesmo o ponteiro
+// mesmo que passe no teste de estar no intervalo da heap e ser multiplo de 8
 int teste_free_invalido() {
 
     printf("Teste 10: testa um free invalido no meio do bloco (não é inicio dos dados)\n");
@@ -300,6 +317,7 @@ int teste_free_invalido() {
     return 1;
 }
 
+//chama os testes
 int main() {
 
     printf("COMEÇANDO O TRABALHO DE SB -- printf de debug\n\n");

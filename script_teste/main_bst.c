@@ -3,21 +3,19 @@
 #include <time.h>
 #include "bst.h"
 
-// Protótipos da Biblioteca Assembly
+
 extern void* setup_brk();
 extern unsigned long heap_start;
-
-// Nossas funções principais da biblioteca
 extern void* memory_alloc(unsigned long size);
 extern int memory_free(void* ptr);
 
-// Estrutura da lista para debug
+// estrutura da lista gerenciada no assembly
 extern unsigned long list_manager[3];
 #define LIST_FIRST list_manager[0]
 #define LIST_END   list_manager[1]
 #define LIST_SIZE  list_manager[2]
 
-// Função para embaralhar um array usada para preencher a bst
+// embaralhar lista
 void shuffle(int *array, size_t n) {
     if (n > 1) {
         for (size_t i = 0; i < n - 1; i++) {
@@ -44,7 +42,7 @@ int main() {
         return 1;
     }
 
-    // Preenche a bst com dados para verificar se os dados não são corrompidos
+    // preenche a bst com dados para verificar se os dados não são corrompidos
     tree_insert(t, 5, "world");
     tree_insert(t, 32, "!");
     tree_insert(t, 1, "hello");
@@ -62,7 +60,7 @@ int main() {
 
     printf("Removendo alguns elementos:\n\n");
                 
-    // Libera alguns nodos da bst com dados para verificar se os dados não são corrompidos
+    // libera alguns nodos da bst com dados para verificar se os dados não são corrompidos
     tree_delete(t, 100);
     tree_delete(t, 24);
 
@@ -136,7 +134,6 @@ int main() {
         chaves_parte_3[i] = i + 1000;
     }
 
-    // 2. Embaralhar esse novo array
     shuffle(chaves_parte_3, 1000);
 
     // preenche a bst com números aleatórios

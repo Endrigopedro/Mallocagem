@@ -2,7 +2,7 @@
 #include <string.h> 
 #include "bst.h"
 
-// Protótipos da Biblioteca Assembly
+// nossas funções 
 extern void* memory_alloc(unsigned long size);
 extern int memory_free(void* ptr);
 
