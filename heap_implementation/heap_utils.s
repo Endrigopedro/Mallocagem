@@ -26,6 +26,7 @@ section .text
 
     extern setup_brk
 
+    global find_best_fit_block
 
 ; lista encadeada dos blocos livres
 list_create:
@@ -380,6 +381,48 @@ _found:
     pop rbp
     ret
 
+
+; @param rdi tamanho real do bloco solicitado
+; retorna ponteiro pro header do bloco encontrado ou 0 se não for válido
+; a lista está ordenada do MAIOR para o MENOR
+find_best_fit_block:
+    push rbp
+    mov rbp, rsp
+    push rbx
+    push rcx
+    push r11
+
+    mov rbx, [list_manager + LIST_FIRST] ; rbx = iterador (começa no MAIOR)
+    mov r11, 0 ; r11 = best_so_far (inicia em 0/NULL)
+    
+_loop_best_fit:
+    cmp rbx, 0              ; Chegou ao fim da lista?
+    je _best_fit_end_loop   ; Se sim, paramos de procurar
+
+    ; Pega o tamanho do bloco atual
+    mov rcx, [rbx + BLOCK_SIZE_AND_USE]
+    and rcx, SIZE_MASK      ; rcx = tamanho_bloco_atual
+
+    ; Compara o tamanho atual com o necessário
+    cmp rcx, rdi            ; if (tamanho_bloco_atual < tamanho_necessario)
+    jl _best_fit_end_loop   ; Se for MENOR, para. (Tudo depois será menor ainda)
+
+    ; Se for >=, é um candidato. Salva e continua.
+    mov r11, rbx            ; r11 = "melhor" candidato até agora
+    
+    ; Avança para o próximo bloco (que é menor)
+    mov rbx, [rbx + BLOCK_NEXT_POINTER]
+    jmp _loop_best_fit      ; E tenta de novo
+
+_best_fit_end_loop:
+    ; O último candidato salvo em r11 é o menor que coube.
+    mov rax, r11            ; Retorna o ponteiro (ou 0 se nunca achou um)
+    
+    pop r11
+    pop rcx
+    pop rbx
+    pop rbp
+    ret
 
 ; divide um bloco livre que vai ser usado para alocar um dado quando esse bloco é maior que o necessário
 ; @param rdi ponteiro para o bloco grande 

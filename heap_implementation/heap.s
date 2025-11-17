@@ -36,6 +36,8 @@ extern merge_block
 extern contract_brk
 extern is_valid_header
 
+extern find_best_fit_block
+
 
 ; na primeira chamada ele trava o valor inicial na global heap_start
 ; nas demais chamadas ele retorna o valor do topo da brk , como se fosse um "get_brk"
@@ -109,7 +111,7 @@ _init_done:
     mov r12, rax ; r12 = tamanho_total_necessario
 
     mov rdi, r12
-    call find_worst_fit_block ; tenta encontrar um bloco livre
+    call find_best_fit_block ; tenta encontrar um bloco livre
 
     cmp rax, 0
     jne _block_found
